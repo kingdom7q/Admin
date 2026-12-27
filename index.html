@@ -46,13 +46,19 @@
     <!-- تطبيق الأدمن المقسّم -->
     <div id="admin-main-panel" class="hidden max-w-5xl mx-auto space-y-4">
 
-        <!-- بطاقة ملف الأدمن المميزة (اسم أزرق عريض + علامة توثيق نجمة ثمانية + مشرف موثق من سؤال + بدون ID وبدون تصنيف) -->
+        <!-- بطاقة ملف الأدمن المميزة + إمكانية تغيير صورة المشرف بحرية -->
         <div class="sual-admin-profile-card p-4 sm:p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
             <div class="flex items-center gap-3.5">
-                <img id="admin-header-avatar" src="" alt="مشرف سؤال" class="w-14 h-14 rounded-full object-cover border-2 border-blue-400 shadow-md bg-slate-800 shrink-0">
+                <div class="relative shrink-0">
+                    <img id="admin-header-avatar" src="" alt="مشرف سؤال" onclick="document.getElementById('admin-avatar-file').click()" class="w-14 h-14 rounded-full object-cover border-2 border-blue-400 shadow-md bg-slate-800 cursor-pointer hover:opacity-85 transition" title="انقر لتغيير صورة المشرف">
+                    <input type="file" id="admin-avatar-file" accept="image/*" class="hidden">
+                </div>
                 <div>
                     <div id="header-admin-title" class="text-lg sm:text-xl sual-admin-name flex items-center gap-1.5"></div>
                     <p class="text-xs font-semibold text-blue-200 mt-0.5">مشرف موثق من سؤال</p>
+                    <button onclick="document.getElementById('admin-avatar-file').click()" class="mt-1.5 inline-flex items-center gap-1 bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/40 px-2.5 py-1 rounded-lg text-[11px] font-bold transition">
+                        📷 تغيير صورة المشرف
+                    </button>
                 </div>
             </div>
             <button onclick="logoutAdminPortal()" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs transition shadow">تسجيل الخروج</button>
@@ -158,8 +164,18 @@
             </div>
         </div>
 
-        <!-- القسم 4: إعدادات التطبيق والشعار -->
+        <!-- القسم 4: إعدادات التطبيق والشعار وصورة المشرف -->
         <div id="section-settings" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
+                <h2 class="text-sm mb-2 font-bold text-blue-400">تغيير صورة المشرف</h2>
+                <div class="flex items-center space-x-3 space-x-reverse">
+                    <button onclick="document.getElementById('admin-avatar-file').click()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold text-xs cursor-pointer transition shadow">
+                        اختر صورة للمشرف
+                    </button>
+                    <span id="admin-avatar-status" class="text-xs text-slate-400">تظهر في بطاقة المشرف ومحادثاته</span>
+                </div>
+            </div>
+
             <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
                 <h2 class="text-sm mb-2 font-bold text-yellow-400">تعديل اسم تطبيق المستخدمين</h2>
                 <div class="flex space-x-2 space-x-reverse">
@@ -205,6 +221,7 @@
         let selectedAdminGroupId = null;
         let allUsersCache = {};
         let selectedInspectorUserKey = null;
+        let currentAdminAvatarUrl = DEFAULT_AVATAR_DATA_URI;
 
         function verifiedBadgeSvg(sizeClass = 'w-5 h-5') {
             return `
@@ -251,10 +268,37 @@
             document.getElementById('admin-page-title').innerText = `${ADMIN_DISPLAY_NAME} — ${appName}`;
         });
 
+        db.ref('admin_settings/avatar').on('value', (snap) => {
+            const av = sanitizeAvatarUrl(snap.val());
+            currentAdminAvatarUrl = av;
+            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), av);
+            applyAvatarElementSafe(document.getElementById('admin-header-avatar'), av);
+        });
+
         db.ref('app_settings/logo').on('value', (snap) => {
             const logoUrl = sanitizeAvatarUrl(snap.val());
-            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), logoUrl);
-            applyAvatarElementSafe(document.getElementById('admin-header-avatar'), logoUrl);
+            if (!currentAdminAvatarUrl || currentAdminAvatarUrl === DEFAULT_AVATAR_DATA_URI) {
+                currentAdminAvatarUrl = logoUrl;
+                applyAvatarElementSafe(document.getElementById('admin-logo-preview'), logoUrl);
+                applyAvatarElementSafe(document.getElementById('admin-header-avatar'), logoUrl);
+            }
+        });
+
+        document.getElementById('admin-avatar-file').addEventListener('change', function(e) {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const dataUrl = evt.target.result;
+                    currentAdminAvatarUrl = dataUrl;
+                    applyAvatarElementSafe(document.getElementById('admin-logo-preview'), dataUrl);
+                    applyAvatarElementSafe(document.getElementById('admin-header-avatar'), dataUrl);
+                    db.ref('admin_settings/avatar').set(dataUrl).then(() => {
+                        const statusEl = document.getElementById('admin-avatar-status');
+                        if (statusEl) statusEl.innerText = 'تم تحديث صورة المشرف بنجاح';
+                    });
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            }
         });
 
         document.getElementById('app-logo-file').addEventListener('change', function(e) {
@@ -287,7 +331,8 @@
                     adminKey: ADMIN_SENDER_KEY,
                     adminName: ADMIN_DISPLAY_NAME,
                     subtitle: ADMIN_SUBTITLE,
-                    verified: true
+                    verified: true,
+                    avatar: currentAdminAvatarUrl
                 });
                 showAdminMainPanel();
             } else {
@@ -406,7 +451,7 @@
         }
 
         function deleteCurrentGroup() {
-            if (!selectedAdminGroupId || !confirm('هل أنت متأكد من حذف هذه المجموعة نهائياً؟')) return;
+            if (!selectedAdminGroupId) return;
             db.ref('groups/' + selectedAdminGroupId).remove();
             db.ref('group_messages/' + selectedAdminGroupId).remove();
             db.ref('group_chats').once('value', (snap) => {
@@ -532,7 +577,6 @@
         }
 
         function unbanUser(key) {
-            if (!confirm('هل تريد إعادة تفعيل هذا الحساب وفك الحظر عنه؟')) return;
             db.ref('users/' + key).update({
                 status: 'active',
                 banReason: ''
@@ -541,10 +585,40 @@
             });
         }
 
-        function deleteUser(key) {
-            if (confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً؟ سيتم إخراجه فوراً من تطبيق المستخدم.')) {
-                db.ref('users/' + key).remove();
-                if (selectedInspectorUserKey === key) selectedInspectorUserKey = null;
+        async function deleteUser(key) {
+            if (!key) return;
+            delete allUsersCache[key];
+
+            try {
+                await db.ref('users/' + key).remove();
+                await Promise.all([
+                    db.ref('chats_list/' + key).remove(),
+                    db.ref('group_chats/' + key).remove(),
+                    db.ref('quiz_question_history/' + key).remove(),
+                    db.ref('quiz_rounds_count/' + key).remove()
+                ]);
+
+                const groupsSnap = await db.ref('groups').once('value');
+                groupsSnap.forEach((gChild) => {
+                    const gVal = gChild.val() || {};
+                    if (Array.isArray(gVal.members) && gVal.members.includes(key)) {
+                        const filtered = gVal.members.filter(m => m !== key);
+                        gChild.ref.update({ members: filtered });
+                    }
+                });
+
+                if (selectedInspectorUserKey === key) {
+                    selectedInspectorUserKey = null;
+                    document.getElementById('inspector-title').innerText = 'المحادثات ومراسلة المستخدمين';
+                    document.getElementById('inspector-threads-list').innerHTML = '<p class="text-xs text-slate-400">اختر مستخدماً لعرض محادثاته.</p>';
+                    document.getElementById('inspector-messages-box').innerHTML = '<p class="text-xs text-slate-400">اختر محادثة من القائمة لعرض رسائلها.</p>';
+                }
+
+                populateUserSelectDropdown();
+                alert('تم حذف المستخدم نهائياً وإخراجه من التطبيق.');
+            } catch (err) {
+                console.error('Delete user failed:', err);
+                alert('تعذر حذف المستخدم: ' + (err.message || err));
             }
         }
 
@@ -574,7 +648,7 @@
             const now = Date.now();
             const msgId = 'msg_' + now;
             const roomId = [ADMIN_SENDER_KEY, targetKey].sort().join('_');
-            const adminLogo = sanitizeAvatarUrl(document.getElementById('admin-header-avatar')?.src);
+            const adminAv = sanitizeAvatarUrl(currentAdminAvatarUrl);
 
             await db.ref('messages/' + roomId + '/' + msgId).set({
                 sender: ADMIN_SENDER_KEY,
@@ -590,7 +664,7 @@
                 username: ADMIN_DISPLAY_NAME,
                 subtitle: ADMIN_SUBTITLE,
                 custom_id: '',
-                avatar: adminLogo,
+                avatar: adminAv,
                 isAdmin: true,
                 pinned: true,
                 hasFirstMessage: true,
