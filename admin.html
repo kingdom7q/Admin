@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="admin-page-title">لوحة تحكم الأدمن — ROYAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #111827;
+            margin: 0;
+        }
+        .gold-text {
+            color: #FFD700;
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.45);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #111827; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-[100dvh] p-4">
+
+    <!-- شاشة تسجيل دخول الأدمن المستقلة -->
+    <div id="admin-auth-screen" class="max-w-sm mx-auto my-12 bg-gray-800 p-6 rounded-2xl shadow-2xl border border-yellow-500/40 text-center space-y-4">
+        <div class="flex justify-center">
+            <img id="admin-logo-preview" src="" alt="شعار التطبيق" class="w-20 h-20 rounded-full object-cover border-2 border-yellow-500 shadow-lg bg-gray-700">
+        </div>
+        <h1 class="text-2xl font-extrabold gold-text">بوابة الأدمن (العرّاب)</h1>
+        <p class="text-xs text-gray-400">لوحة إدارة مستقلة بالكامل عن تطبيق المستخدمين</p>
+        <input type="text" id="admin-name-input" value="العرّاب" placeholder="اسم الأدمن..." class="w-full p-3 bg-gray-700 rounded-xl text-white text-xs border border-gray-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 text-center">
+        <input type="password" id="admin-pin-input" placeholder="أدخل رمز الـ PIN السري..." class="w-full p-3 bg-gray-700 rounded-xl text-white text-xs border border-gray-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 text-center">
+        <button onclick="loginAdminPortal()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-black p-3 rounded-xl font-extrabold text-xs transition shadow-lg">دخول لوحة التحكم</button>
+    </div>
+
+    <!-- لوحة التحكم الرئيسية للأدمن -->
+    <div id="admin-main-panel" class="hidden max-w-4xl mx-auto bg-gray-800 p-6 rounded-2xl shadow-2xl border border-yellow-500/50 space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-gray-700 pb-3">
+            <div>
+                <h1 id="admin-panel-title" class="text-xl font-extrabold text-yellow-400">لوحة تحكم تطبيق ROYAL — (العرّاب)</h1>
+                <p class="text-[11px] text-gray-400">مرتبطة مباشرة بقاعدة البيانات • منفصلة عن تطبيق المستخدمين</p>
+            </div>
+            <button onclick="logoutAdminPortal()" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-1.5 rounded-lg font-bold text-xs transition shadow">تسجيل الخروج</button>
+        </div>
+
+        <!-- تعديل اسم التطبيق -->
+        <div class="p-4 rounded-xl border border-yellow-500/30 bg-gray-700/30">
+            <h2 class="text-sm mb-2 font-semibold text-yellow-400">تعديل اسم التطبيق</h2>
+            <div class="flex space-x-2 space-x-reverse">
+                <input type="text" id="new-app-name-input" placeholder="أدخل اسم التطبيق الجديد..." class="flex-1 p-3 bg-gray-700 rounded-lg text-white text-xs focus:outline-none border border-gray-600 shadow-inner">
+                <button onclick="updateAppName()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-3 rounded-lg font-bold text-xs transition shadow">حفظ الاسم</button>
+            </div>
+        </div>
+
+        <!-- تغيير شعار التطبيق -->
+        <div class="p-4 rounded-xl border border-yellow-500/30 bg-gray-700/30">
+            <h2 class="text-sm mb-2 font-semibold text-yellow-400">تغيير شعار التطبيق (Logo)</h2>
+            <div class="flex items-center space-x-3 space-x-reverse">
+                <label class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2 rounded-lg font-bold text-xs cursor-pointer transition shadow">
+                    اختر صورة الشعار
+                    <input type="file" id="app-logo-file" accept="image/*" class="hidden">
+                </label>
+                <span id="app-logo-status" class="text-xs text-gray-400">يتم التحديث مباشرة لجميع المستخدمين</span>
+            </div>
+        </div>
+
+        <!-- إنشاء مجموعة جديدة -->
+        <div class="p-4 rounded-xl border border-yellow-500/30 bg-gray-700/30">
+            <h2 class="text-sm mb-2 font-semibold text-yellow-400">إنشاء مجموعة جديدة</h2>
+            <div class="space-y-3">
+                <input type="text" id="group-name-input" placeholder="اسم المجموعة..." class="w-full p-3 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
+                <div class="flex items-center space-x-3 space-x-reverse">
+                    <label class="bg-gray-700 hover:bg-gray-600 px-3.5 py-2 rounded-lg text-xs cursor-pointer text-yellow-400 border border-gray-600 transition shadow">
+                        صورة المجموعة
+                        <input type="file" id="group-avatar-file" accept="image/*" class="hidden">
+                    </label>
+                    <span id="group-avatar-name" class="text-xs text-gray-400">بدون صورة مختارة</span>
+                </div>
+                <input type="text" id="group-members-input" placeholder="IDs الأعضاء مفصولة بفواصل (مثال: 1001,1002,1003)" class="w-full p-3 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
+                <button onclick="createGroup()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-3 rounded-lg font-bold text-xs transition shadow">إنشاء المجموعة الآن</button>
+            </div>
+        </div>
+
+        <!-- إدارة وتعديل المجموعات الحالية -->
+        <div class="p-4 rounded-xl border border-blue-500/30 bg-gray-700/30">
+            <h2 class="text-sm mb-2 font-semibold text-blue-400">إدارة وتعديل المجموعات الحالية</h2>
+            <div class="space-y-3">
+                <select id="admin-groups-select" onchange="onAdminGroupSelect()" class="w-full p-3 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
+                    <option value="">اختر المجموعة للتعديل...</option>
+                </select>
+                <input type="text" id="edit-group-name-input" placeholder="تعديل اسم المجموعة..." class="w-full p-3 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
+                <input type="text" id="add-more-members-input" placeholder="إضافة ID مستخدم إضافي للمجموعة..." class="w-full p-3 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
+                <div class="flex space-x-2 space-x-reverse">
+                    <button onclick="updateGroupInfo()" class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-black p-3 rounded-lg font-bold text-xs transition shadow">حفظ تعديلات المجموعة</button>
+                    <button onclick="deleteCurrentGroup()" class="bg-red-600 hover:bg-red-700 text-white px-4 p-3 rounded-lg font-bold text-xs transition shadow">حذف المجموعة</button>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-sm mb-2 font-semibold text-gray-200">الطلبات المعلقة:</h2>
+            <div id="pending-users-list" class="space-y-2">
+                <p class="text-gray-400 text-xs">جاري التحميل...</p>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-sm mb-2 font-semibold text-gray-200">جميع المستخدمين (إدارة وحذف):</h2>
+            <div id="all-users-list" class="space-y-2">
+                <p class="text-gray-400 text-xs">جاري التحميل...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_AVATAR_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+                <rect width="120" height="120" fill="#1f2937"/>
+                <circle cx="60" cy="46" r="22" fill="#4b5563"/>
+                <path d="M22 104c4-20 20-32 38-32s34 12 38 32" fill="#4b5563"/>
+            </svg>`
+        );
+
+        const firebaseConfig = {
+            databaseURL: "https://royal-3cbc1-default-rtdb.firebaseio.com/"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let groupAvatarBase64 = DEFAULT_AVATAR_DATA_URI;
+        let selectedAdminGroupId = null;
+
+        function sanitizeAvatarUrl(url) {
+            if (!url || typeof url !== 'string') return DEFAULT_AVATAR_DATA_URI;
+            const trimmed = url.trim();
+            if (!trimmed || trimmed.includes('via.placeholder.com')) return DEFAULT_AVATAR_DATA_URI;
+            return trimmed;
+        }
+
+        function applyAvatarElementSafe(imgEl, avatarUrl) {
+            if (!imgEl) return;
+            imgEl.onerror = function() {
+                this.onerror = null;
+                this.src = DEFAULT_AVATAR_DATA_URI;
+            };
+            imgEl.src = sanitizeAvatarUrl(avatarUrl);
+        }
+
+        db.ref('app_settings/name').on('value', (snap) => {
+            const appName = snap.val() || 'ROYAL';
+            document.getElementById('admin-page-title').innerText = `لوحة تحكم الأدمن — ${appName}`;
+            document.getElementById('admin-panel-title').innerText = `لوحة تحكم تطبيق ${appName} — (العرّاب)`;
+        });
+
+        db.ref('app_settings/logo').on('value', (snap) => {
+            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), snap.val());
+        });
+
+        document.getElementById('app-logo-file').addEventListener('change', function(e) {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    db.ref('app_settings/logo').set(evt.target.result);
+                    document.getElementById('app-logo-status').innerText = 'تم رفع الشعار وتحديثه فوراً';
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        document.getElementById('group-avatar-file').addEventListener('change', function(e) {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    groupAvatarBase64 = evt.target.result;
+                    document.getElementById('group-avatar-name').innerText = 'تم اختيار صورة المجموعة بنجاح';
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        });
+
+        function loginAdminPortal() {
+            const adminName = document.getElementById('admin-name-input').value.trim() || 'العرّاب';
+            const pin = document.getElementById('admin-pin-input').value;
+            if (pin === '2009Qq@2009') {
+                sessionStorage.setItem('royal_admin_logged_in', 'true');
+                sessionStorage.setItem('royal_admin_name', adminName);
+                showAdminMainPanel();
+            } else {
+                alert('الرمز السري غير صحيح!');
+            }
+        }
+
+        function logoutAdminPortal() {
+            sessionStorage.removeItem('royal_admin_logged_in');
+            location.reload();
+        }
+
+        function showAdminMainPanel() {
+            document.getElementById('admin-auth-screen').classList.add('hidden');
+            document.getElementById('admin-main-panel').classList.remove('hidden');
+            loadAdminData();
+            loadAdminGroupsList();
+        }
+
+        function updateAppName() {
+            const newName = document.getElementById('new-app-name-input').value.trim();
+            if (!newName) return;
+            db.ref('app_settings/name').set(newName);
+            document.getElementById('new-app-name-input').value = '';
+            alert('تم تحديث اسم التطبيق بنجاح!');
+        }
+
+        function createGroup() {
+            const gName = document.getElementById('group-name-input').value.trim();
+            const gMembers = document.getElementById('group-members-input').value.trim();
+            if (!gName || !gMembers) return alert('يرجى إدخال اسم المجموعة وأعضائها.');
+
+            const targetIds = gMembers.split(',').map(id => id.trim()).filter(Boolean);
+            db.ref('users').once('value', (snapshot) => {
+                let memberKeys = [];
+                snapshot.forEach((child) => {
+                    if (targetIds.includes(String(child.val().custom_id || '').trim())) {
+                        memberKeys.push(child.key);
+                    }
+                });
+
+                const groupId = 'group_' + Date.now();
+                db.ref('groups/' + groupId).set({
+                    name: gName, avatar: groupAvatarBase64, members: memberKeys
+                });
+
+                memberKeys.forEach(mKey => {
+                    db.ref('group_chats/' + mKey + '/' + groupId).set({
+                        name: gName, avatar: groupAvatarBase64, type: 'group'
+                    });
+                });
+
+                document.getElementById('group-name-input').value = '';
+                document.getElementById('group-members-input').value = '';
+                alert('تم إنشاء المجموعة بنجاح وتوزيعها على الأعضاء!');
+            });
+        }
+
+        function loadAdminGroupsList() {
+            db.ref('groups').on('value', (snapshot) => {
+                const selectEl = document.getElementById('admin-groups-select');
+                if (!selectEl) return;
+                const prevVal = selectEl.value;
+                selectEl.innerHTML = '<option value="">اختر المجموعة للتعديل...</option>';
+                snapshot.forEach((child) => {
+                    const g = child.val() || {};
+                    selectEl.innerHTML += `<option value="${child.key}">${g.name || child.key}</option>`;
+                });
+                if (prevVal) selectEl.value = prevVal;
+            });
+        }
+
+        function onAdminGroupSelect() {
+            selectedAdminGroupId = document.getElementById('admin-groups-select').value;
+            if (!selectedAdminGroupId) return;
+            db.ref('groups/' + selectedAdminGroupId).once('value', (snap) => {
+                if (snap.exists()) {
+                    document.getElementById('edit-group-name-input').value = snap.val().name || '';
+                }
+            });
+        }
+
+        function updateGroupInfo() {
+            if (!selectedAdminGroupId) return alert('اختر مجموعة من القائمة أولاً.');
+            const newName = document.getElementById('edit-group-name-input').value.trim();
+            const newId = document.getElementById('add-more-members-input').value.trim();
+
+            db.ref('groups/' + selectedAdminGroupId).once('value', (snap) => {
+                if (!snap.exists()) return;
+                let data = snap.val();
+                let members = data.members || [];
+
+                if (newId) {
+                    db.ref('users').once('value', (uSnap) => {
+                        uSnap.forEach((child) => {
+                            if (String(child.val().custom_id || '').trim() === newId && !members.includes(child.key)) {
+                                members.push(child.key);
+                            }
+                        });
+                        saveGroupData(selectedAdminGroupId, newName || data.name, data.avatar, members);
+                    });
+                } else {
+                    saveGroupData(selectedAdminGroupId, newName || data.name, data.avatar, members);
+                }
+            });
+        }
+
+        function saveGroupData(gId, name, avatar, members) {
+            db.ref('groups/' + gId).update({ name, avatar, members });
+            members.forEach(mKey => {
+                db.ref('group_chats/' + mKey + '/' + gId).set({ name, avatar, type: 'group' });
+            });
+            document.getElementById('add-more-members-input').value = '';
+            alert('تم حفظ وتحديث بيانات المجموعة بنجاح!');
+        }
+
+        function deleteCurrentGroup() {
+            if (!selectedAdminGroupId || !confirm('هل أنت متأكد من حذف هذه المجموعة نهائياً؟')) return;
+            db.ref('groups/' + selectedAdminGroupId).remove();
+            db.ref('group_messages/' + selectedAdminGroupId).remove();
+            db.ref('group_chats').once('value', (snap) => {
+                snap.forEach((userChild) => {
+                    userChild.ref.child(selectedAdminGroupId).remove();
+                });
+            });
+            selectedAdminGroupId = null;
+            alert('تم حذف المجموعة.');
+        }
+
+        function loadAdminData() {
+            db.ref('users').on('value', (snapshot) => {
+                const pendingDiv = document.getElementById('pending-users-list');
+                const allDiv = document.getElementById('all-users-list');
+                if (!pendingDiv || !allDiv) return;
+
+                pendingDiv.innerHTML = '';
+                allDiv.innerHTML = '';
+                let hasP = false, hasA = false;
+
+                snapshot.forEach((child) => {
+                    const key = child.key;
+                    const user = child.val();
+                    if (!user) return;
+
+                    if (user.status === 'pending') {
+                        hasP = true;
+                        pendingDiv.innerHTML += `
+                            <div class="bg-gray-700/80 p-3 rounded-xl flex justify-between items-center text-xs border border-gray-600">
+                                <span class="font-bold text-gray-200">${user.username}</span>
+                                <div class="flex space-x-1.5 space-x-reverse">
+                                    <input type="text" id="id_for_${key}" placeholder="أدخل ID" class="p-1.5 bg-gray-800 rounded-lg text-xs w-20 text-white border border-gray-500 text-center focus:outline-none">
+                                    <button onclick="approveUser('${key}')" class="bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg font-bold text-white transition shadow">تفعيل</button>
+                                    <button onclick="deleteUser('${key}')" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-bold text-white transition shadow">حذف</button>
+                                </div>
+                            </div>
+                        `;
+                    } else if (user.status === 'active') {
+                        hasA = true;
+                        allDiv.innerHTML += `
+                            <div class="bg-gray-700/80 p-3 rounded-xl flex justify-between items-center text-xs border border-gray-600">
+                                <span class="font-bold text-gray-200">${user.username} <span class="text-yellow-400">(${user.custom_id})</span> • <span class="text-green-400">${Number(user.points) || 0} نقطة</span></span>
+                                <div class="flex space-x-1.5 space-x-reverse">
+                                    <button onclick="deleteUser('${key}')" class="bg-red-600 hover:bg-red-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition shadow">حذف الحساب</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                if (!hasP) pendingDiv.innerHTML = '<p class="text-gray-400 text-xs">لا توجد طلبات معلقة حالياً.</p>';
+                if (!hasA) allDiv.innerHTML = '<p class="text-gray-400 text-xs">لا توجد حسابات مفعلة حالياً.</p>';
+            });
+        }
+
+        function approveUser(key) {
+            const inputEl = document.getElementById('id_for_' + key);
+            if (!inputEl) return;
+            const idVal = inputEl.value.trim();
+            if (idVal.length < 3) return alert('الـ ID يجب ألا يقل عن 3 خانات.');
+            db.ref('users/' + key).update({ custom_id: idVal, status: 'active' });
+        }
+
+        function deleteUser(key) {
+            if (confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً من قاعدة البيانات؟')) {
+                db.ref('users/' + key).remove();
+            }
+        }
+
+        window.onload = function() {
+            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), DEFAULT_AVATAR_DATA_URI);
+            if (sessionStorage.getItem('royal_admin_logged_in') === 'true') {
+                showAdminMainPanel();
+            }
+        };
+    </script>
+</body>
+</html>
