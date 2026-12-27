@@ -36,10 +36,7 @@
             <img id="admin-logo-preview" src="" alt="مشرف سؤال" class="w-20 h-20 rounded-full object-cover border-2 border-blue-400 shadow-lg bg-slate-800">
         </div>
         <div class="space-y-1">
-            <h1 class="text-2xl sual-admin-name flex items-center justify-center gap-1.5">
-                <span>مشرف سؤال</span>
-                <span title="مشرف موثق من سؤال" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-black shadow">✓</span>
-            </h1>
+            <h1 id="auth-admin-title" class="text-2xl sual-admin-name flex items-center justify-center gap-1.5"></h1>
             <p class="text-xs font-bold text-blue-200">مشرف موثق من سؤال</p>
         </div>
         <input type="password" id="admin-pin-input" placeholder="أدخل رمز الـ PIN السري..." class="w-full p-3 bg-slate-900/90 rounded-xl text-white text-xs border border-blue-400/35 focus:outline-none focus:ring-2 focus:ring-blue-400 text-center">
@@ -49,15 +46,12 @@
     <!-- تطبيق الأدمن المقسّم -->
     <div id="admin-main-panel" class="hidden max-w-5xl mx-auto space-y-4">
 
-        <!-- بطاقة ملف الأدمن المميزة (اسم أزرق عريض + علامة توثيق + مشرف موثق من سؤال + بدون ID وبدون تصنيف) -->
+        <!-- بطاقة ملف الأدمن المميزة (اسم أزرق عريض + علامة توثيق نجمة ثمانية + مشرف موثق من سؤال + بدون ID وبدون تصنيف) -->
         <div class="sual-admin-profile-card p-4 sm:p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
             <div class="flex items-center gap-3.5">
                 <img id="admin-header-avatar" src="" alt="مشرف سؤال" class="w-14 h-14 rounded-full object-cover border-2 border-blue-400 shadow-md bg-slate-800 shrink-0">
                 <div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-lg sm:text-xl sual-admin-name">مشرف سؤال</span>
-                        <span title="مشرف موثق من سؤال" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-black shadow">✓</span>
-                    </div>
+                    <div id="header-admin-title" class="text-lg sm:text-xl sual-admin-name flex items-center gap-1.5"></div>
                     <p class="text-xs font-semibold text-blue-200 mt-0.5">مشرف موثق من سؤال</p>
                 </div>
             </div>
@@ -212,6 +206,16 @@
         let allUsersCache = {};
         let selectedInspectorUserKey = null;
 
+        function verifiedBadgeSvg(sizeClass = 'w-5 h-5') {
+            return `
+                <svg viewBox="0 0 24 24" class="${sizeClass} inline-block shrink-0 align-middle" aria-label="${ADMIN_SUBTITLE}">
+                    <title>${ADMIN_SUBTITLE}</title>
+                    <path fill="#1D9BF0" d="M12 1.5l2.75 2.15 3.45-.45.95 3.35 3.1 1.55-.85 3.35.85 3.35-3.1 1.55-.95 3.35-3.45-.45L12 22.5l-2.75-2.15-3.45.45-.95-3.35-3.1-1.55.85-3.35-.85-3.35 3.1-1.55.95-3.35 3.45.45L12 1.5z"/>
+                    <path fill="#FFFFFF" d="M10.35 15.85l-3.1-3.1 1.4-1.4 1.7 1.7 5.05-5.05 1.4 1.4-6.45 6.45z"/>
+                </svg>
+            `;
+        }
+
         function sanitizeAvatarUrl(url) {
             if (!url || typeof url !== 'string') return DEFAULT_AVATAR_DATA_URI;
             const trimmed = url.trim();
@@ -243,7 +247,7 @@
         }
 
         db.ref('app_settings/name').on('value', (snap) => {
-            const appName = snap.val() || 'ROYAL';
+            const appName = snap.val() || 'سؤال';
             document.getElementById('admin-page-title').innerText = `${ADMIN_DISPLAY_NAME} — ${appName}`;
         });
 
@@ -544,9 +548,6 @@
             }
         }
 
-        /* ==========================================================================
-           مراسلة أي مستخدم باسم (مشرف سؤال) ومراقبة محادثاته
-           ========================================================================== */
         function jumpToUserChatsAndMessage(targetKey) {
             switchAdminSection('chats');
             const sel = document.getElementById('direct-msg-user-select');
@@ -721,7 +722,7 @@
                     items.push(`
                         <div class="bg-slate-900 p-2.5 rounded-lg border ${isAdminSender ? 'border-blue-500/40' : 'border-slate-700/80'}">
                             <div class="flex justify-between items-center text-[10px] font-bold">
-                                <span class="${isAdminSender ? 'text-blue-400' : 'text-yellow-400'}">${senderName}${isAdminSender ? ' ✓' : ''}</span>
+                                <span class="${isAdminSender ? 'text-blue-400 flex items-center gap-1' : 'text-yellow-400'}">${senderName}${isAdminSender ? verifiedBadgeSvg('w-3.5 h-3.5') : ''}</span>
                                 <span class="text-slate-500">${timeStr}</span>
                             </div>
                             ${bodyHtml}
@@ -735,6 +736,11 @@
         }
 
         window.onload = function() {
+            const authTitle = document.getElementById('auth-admin-title');
+            const headerTitle = document.getElementById('header-admin-title');
+            if (authTitle) authTitle.innerHTML = `<span>${ADMIN_DISPLAY_NAME}</span>${verifiedBadgeSvg('w-5 h-5')}`;
+            if (headerTitle) headerTitle.innerHTML = `<span>${ADMIN_DISPLAY_NAME}</span>${verifiedBadgeSvg('w-5 h-5')}`;
+
             applyAvatarElementSafe(document.getElementById('admin-logo-preview'), DEFAULT_AVATAR_DATA_URI);
             applyAvatarElementSafe(document.getElementById('admin-header-avatar'), DEFAULT_AVATAR_DATA_URI);
             if (sessionStorage.getItem('royal_admin_logged_in') === 'true') {
