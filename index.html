@@ -3,178 +3,203 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="admin-page-title">لوحة تحكم الأدمن — ROYAL</title>
+    <title id="admin-page-title">مشرف سؤال — تطبيق الإدارة</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #111827;
+            background-color: #0b1120;
             margin: 0;
         }
-        .gold-text {
-            color: #FFD700;
-            text-shadow: 0 0 12px rgba(255, 215, 0, 0.45);
+        .sual-admin-profile-card {
+            background: linear-gradient(135deg, rgba(29, 78, 216, 0.32), rgba(15, 23, 42, 0.95) 55%, rgba(67, 56, 202, 0.28));
+            border: 1.5px solid rgba(96, 165, 250, 0.55);
+            box-shadow: 0 12px 30px -8px rgba(37, 99, 235, 0.45);
+        }
+        .sual-admin-name {
+            color: #60a5fa;
+            font-weight: 900;
+            text-shadow: 0 0 14px rgba(96, 165, 250, 0.4);
         }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #111827; }
-        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     </style>
 </head>
-<body class="bg-gray-900 text-white min-h-[100dvh] p-3 sm:p-5">
+<body class="bg-slate-950 text-white min-h-[100dvh] p-3 sm:p-5">
 
-    <!-- شاشة تسجيل دخول الأدمن المستقلة -->
-    <div id="admin-auth-screen" class="max-w-sm mx-auto my-12 bg-gray-800 p-6 rounded-2xl shadow-2xl border border-yellow-500/40 text-center space-y-4">
+    <!-- واجهة تسجيل دخول الأدمن باسم: مشرف سؤال -->
+    <div id="admin-auth-screen" class="max-w-sm mx-auto my-12 sual-admin-profile-card p-6 rounded-2xl text-center space-y-4">
         <div class="flex justify-center">
-            <img id="admin-logo-preview" src="" alt="شعار التطبيق" class="w-20 h-20 rounded-full object-cover border-2 border-yellow-500 shadow-lg bg-gray-700">
+            <img id="admin-logo-preview" src="" alt="مشرف سؤال" class="w-20 h-20 rounded-full object-cover border-2 border-blue-400 shadow-lg bg-slate-800">
         </div>
-        <h1 class="text-2xl font-extrabold gold-text">بوابة الأدمن (العرّاب)</h1>
-        <p class="text-xs text-gray-400">لوحة إدارة مستقلة بالكامل عن تطبيق المستخدمين</p>
-        <input type="text" id="admin-login-name-input" value="العرّاب" placeholder="اسم الأدمن..." class="w-full p-3 bg-gray-700 rounded-xl text-white text-xs border border-gray-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 text-center">
-        <input type="password" id="admin-pin-input" placeholder="أدخل رمز الـ PIN السري..." class="w-full p-3 bg-gray-700 rounded-xl text-white text-xs border border-gray-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 text-center">
-        <button onclick="loginAdminPortal()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-black p-3 rounded-xl font-extrabold text-xs transition shadow-lg">دخول لوحة التحكم</button>
+        <div class="space-y-1">
+            <h1 class="text-2xl sual-admin-name flex items-center justify-center gap-1.5">
+                <span>مشرف سؤال</span>
+                <span title="مشرف موثق من سؤال" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-black shadow">✓</span>
+            </h1>
+            <p class="text-xs font-bold text-blue-200">مشرف موثق من سؤال</p>
+        </div>
+        <input type="password" id="admin-pin-input" placeholder="أدخل رمز الـ PIN السري..." class="w-full p-3 bg-slate-900/90 rounded-xl text-white text-xs border border-blue-400/35 focus:outline-none focus:ring-2 focus:ring-blue-400 text-center">
+        <button onclick="loginAdminPortal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white p-3 rounded-xl font-extrabold text-xs transition shadow-lg">دخول تطبيق مشرف سؤال</button>
     </div>
 
-    <!-- لوحة التحكم الرئيسية للأدمن -->
-    <div id="admin-main-panel" class="hidden max-w-5xl mx-auto bg-gray-800 p-4 sm:p-6 rounded-2xl shadow-2xl border border-yellow-500/50 space-y-5">
-        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-gray-700 pb-4">
-            <div>
-                <h1 id="admin-panel-title" class="text-lg sm:text-xl font-extrabold text-yellow-400">لوحة تحكم تطبيق ROYAL — (العرّاب)</h1>
-                <p class="text-[11px] text-gray-400 mt-0.5">
-                    الأدمن الحالي: <span id="current-admin-name-badge" class="text-yellow-300 font-bold">العرّاب</span>
-                    • الـ ID الخاص: <span id="current-admin-id-badge" class="text-blue-300 font-bold">ADMIN-1</span>
-                </p>
-            </div>
-            <button onclick="logoutAdminPortal()" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition shadow">تسجيل الخروج</button>
-        </div>
+    <!-- تطبيق الأدمن المقسّم -->
+    <div id="admin-main-panel" class="hidden max-w-5xl mx-auto space-y-4">
 
-        <!-- إعدادات حساب الأدمن: تغيير الاسم وتغيير الآيدي الخاص -->
-        <div class="p-4 rounded-xl border border-yellow-500/35 bg-gray-700/30 space-y-3">
-            <h2 class="text-sm font-bold text-yellow-400">إعدادات حساب الأدمن (الاسم والـ ID الخاص)</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- بطاقة ملف الأدمن المميزة (اسم أزرق عريض + علامة توثيق + مشرف موثق من سؤال + بدون ID وبدون تصنيف) -->
+        <div class="sual-admin-profile-card p-4 sm:p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3.5">
+                <img id="admin-header-avatar" src="" alt="مشرف سؤال" class="w-14 h-14 rounded-full object-cover border-2 border-blue-400 shadow-md bg-slate-800 shrink-0">
                 <div>
-                    <label class="block text-[11px] text-gray-300 mb-1">اسم الأدمن</label>
-                    <input type="text" id="admin-profile-name-input" placeholder="مثال: العرّاب" class="w-full p-2.5 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] text-gray-300 mb-1">الـ ID الخاص بالأدمن</label>
-                    <input type="text" id="admin-profile-id-input" placeholder="مثال: 999 أو ADMIN-01" class="w-full p-2.5 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-lg sm:text-xl sual-admin-name">مشرف سؤال</span>
+                        <span title="مشرف موثق من سؤال" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500 text-white text-xs font-black shadow">✓</span>
+                    </div>
+                    <p class="text-xs font-semibold text-blue-200 mt-0.5">مشرف موثق من سؤال</p>
                 </div>
             </div>
-            <button onclick="saveAdminProfile()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2.5 rounded-lg font-bold text-xs transition shadow">حفظ اسم و ID الأدمن</button>
+            <button onclick="logoutAdminPortal()" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs transition shadow">تسجيل الخروج</button>
         </div>
 
-        <!-- تعديل اسم التطبيق وشعاره -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="p-4 rounded-xl border border-yellow-500/30 bg-gray-700/30">
-                <h2 class="text-sm mb-2 font-semibold text-yellow-400">تعديل اسم التطبيق</h2>
+        <!-- شريط الأقسام المقسّمة -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-900 p-2 rounded-2xl border border-slate-800">
+            <button id="tab-btn-users" onclick="switchAdminSection('users')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition shadow">👥 المستخدمون</button>
+            <button id="tab-btn-chats" onclick="switchAdminSection('chats')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">💬 المحادثات والمراسلة</button>
+            <button id="tab-btn-groups" onclick="switchAdminSection('groups')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">🛡️ المجموعات</button>
+            <button id="tab-btn-settings" onclick="switchAdminSection('settings')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">⚙️ إعدادات التطبيق</button>
+        </div>
+
+        <!-- القسم 1: إدارة المستخدمين والطلبات -->
+        <div id="section-users" class="space-y-4">
+            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
+                <h2 class="text-sm mb-3 font-bold text-yellow-400">الطلبات المعلقة:</h2>
+                <div id="pending-users-list" class="space-y-2">
+                    <p class="text-slate-400 text-xs">جاري التحميل...</p>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
+                <h2 class="text-sm mb-3 font-bold text-blue-400">إدارة الحسابات (تغيير الـ ID، حظر/فك حظر، حذف، ومراسلة أو فحص المحادثات):</h2>
+                <div id="all-users-list" class="space-y-2.5">
+                    <p class="text-slate-400 text-xs">جاري التحميل...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- القسم 2: المحادثات ومراسلة أي مستخدم من حساب مشرف سؤال -->
+        <div id="section-chats" class="hidden p-4 rounded-2xl border border-blue-500/35 bg-slate-900/90 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <h2 id="inspector-title" class="text-sm font-extrabold text-blue-300">المحادثات ومراسلة المستخدمين</h2>
+                    <p id="inspector-subtitle" class="text-[11px] text-slate-400">اختر مستخدماً لإرسال رسالة مباشرة له من (مشرف سؤال) أو لمراجعة محادثاته</p>
+                </div>
+                <button id="inspector-ban-btn" class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs transition">حظر هذا الحساب</button>
+            </div>
+
+            <!-- إرسال رسالة مباشرة لأي مستخدم -->
+            <div class="p-3.5 rounded-xl bg-slate-800/80 border border-blue-500/30 space-y-2.5">
+                <p class="text-xs font-bold text-blue-300">إرسال رسالة مباشرة إلى مستخدم (باسم مشرف سؤال):</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select id="direct-msg-user-select" onchange="onSelectUserForChat(this.value)" class="p-2.5 bg-slate-900 rounded-lg text-xs text-white border border-slate-700 focus:outline-none">
+                        <option value="">اختر المستخدم...</option>
+                    </select>
+                    <input type="text" id="direct-admin-message-input" placeholder="اكتب رسالتك للمستخدم..." class="sm:col-span-2 p-2.5 bg-slate-900 rounded-lg text-xs text-white border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="sendDirectAdminMessage()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold text-xs transition shadow">إرسال للمستخدم</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-1 space-y-2 max-h-80 overflow-y-auto bg-slate-800/60 p-2.5 rounded-xl border border-slate-800">
+                    <p class="text-[11px] font-bold text-yellow-400 mb-1">المحادثات والمجموعات المرتبطة:</p>
+                    <div id="inspector-threads-list" class="space-y-1.5">
+                        <p class="text-xs text-slate-400">اختر مستخدماً لعرض محادثاته.</p>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2 bg-slate-800/60 p-3 rounded-xl border border-slate-800 flex flex-col max-h-80">
+                    <p id="inspector-thread-header" class="text-xs font-bold text-blue-300 border-b border-slate-700 pb-2 mb-2">لم يتم اختيار محادثة بعد</p>
+                    <div id="inspector-messages-box" class="flex-1 overflow-y-auto space-y-2 text-xs">
+                        <p class="text-slate-400">اختر محادثة من القائمة لعرض رسائلها.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- القسم 3: إنشاء وإدارة المجموعات -->
+        <div id="section-groups" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
+                <h2 class="text-sm mb-2 font-bold text-yellow-400">إنشاء مجموعة جديدة</h2>
+                <div class="space-y-3">
+                    <input type="text" id="group-name-input" placeholder="اسم المجموعة..." class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
+                    <div class="flex items-center space-x-3 space-x-reverse">
+                        <label class="bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-lg text-xs cursor-pointer text-yellow-400 border border-slate-700 transition">
+                            صورة المجموعة
+                            <input type="file" id="group-avatar-file" accept="image/*" class="hidden">
+                        </label>
+                        <span id="group-avatar-name" class="text-xs text-slate-400">بدون صورة مختارة</span>
+                    </div>
+                    <input type="text" id="group-members-input" placeholder="IDs الأعضاء مفصولة بفواصل (مثال: 1001,1002,1003)" class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
+                    <button onclick="createGroup()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2.5 rounded-lg font-bold text-xs transition shadow">إنشاء المجموعة الآن</button>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
+                <h2 class="text-sm mb-2 font-bold text-blue-400">إدارة وتعديل المجموعات الحالية</h2>
+                <div class="space-y-3">
+                    <select id="admin-groups-select" onchange="onAdminGroupSelect()" class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
+                        <option value="">اختر المجموعة للتعديل...</option>
+                    </select>
+                    <input type="text" id="edit-group-name-input" placeholder="تعديل اسم المجموعة..." class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
+                    <input type="text" id="add-more-members-input" placeholder="إضافة ID مستخدم إضافي للمجموعة..." class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
+                    <div class="flex space-x-2 space-x-reverse">
+                        <button onclick="updateGroupInfo()" class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-black p-2.5 rounded-lg font-bold text-xs transition shadow">حفظ تعديلات المجموعة</button>
+                        <button onclick="deleteCurrentGroup()" class="bg-red-600 hover:bg-red-700 text-white px-4 p-2.5 rounded-lg font-bold text-xs transition shadow">حذف المجموعة</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- القسم 4: إعدادات التطبيق والشعار -->
+        <div id="section-settings" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
+                <h2 class="text-sm mb-2 font-bold text-yellow-400">تعديل اسم تطبيق المستخدمين</h2>
                 <div class="flex space-x-2 space-x-reverse">
-                    <input type="text" id="new-app-name-input" placeholder="أدخل اسم التطبيق الجديد..." class="flex-1 p-2.5 bg-gray-700 rounded-lg text-white text-xs focus:outline-none border border-gray-600 shadow-inner">
+                    <input type="text" id="new-app-name-input" placeholder="أدخل اسم التطبيق الجديد..." class="flex-1 p-2.5 bg-slate-800 rounded-lg text-white text-xs focus:outline-none border border-slate-700">
                     <button onclick="updateAppName()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2.5 rounded-lg font-bold text-xs transition shadow">حفظ الاسم</button>
                 </div>
             </div>
 
-            <div class="p-4 rounded-xl border border-yellow-500/30 bg-gray-700/30">
-                <h2 class="text-sm mb-2 font-semibold text-yellow-400">تغيير شعار التطبيق (Logo)</h2>
+            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
+                <h2 class="text-sm mb-2 font-bold text-yellow-400">تغيير شعار التطبيق (Logo)</h2>
                 <div class="flex items-center space-x-3 space-x-reverse">
                     <label class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2 rounded-lg font-bold text-xs cursor-pointer transition shadow">
                         اختر صورة الشعار
                         <input type="file" id="app-logo-file" accept="image/*" class="hidden">
                     </label>
-                    <span id="app-logo-status" class="text-xs text-gray-400">يتم التحديث مباشرة لجميع المستخدمين</span>
+                    <span id="app-logo-status" class="text-xs text-slate-400">يتم التحديث مباشرة لجميع المستخدمين</span>
                 </div>
             </div>
         </div>
 
-        <!-- إنشاء مجموعة جديدة -->
-        <div class="p-4 rounded-xl border border-yellow-500/30 bg-gray-700/30">
-            <h2 class="text-sm mb-2 font-semibold text-yellow-400">إنشاء مجموعة جديدة</h2>
-            <div class="space-y-3">
-                <input type="text" id="group-name-input" placeholder="اسم المجموعة..." class="w-full p-2.5 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
-                <div class="flex items-center space-x-3 space-x-reverse">
-                    <label class="bg-gray-700 hover:bg-gray-600 px-3.5 py-2 rounded-lg text-xs cursor-pointer text-yellow-400 border border-gray-600 transition shadow">
-                        صورة المجموعة
-                        <input type="file" id="group-avatar-file" accept="image/*" class="hidden">
-                    </label>
-                    <span id="group-avatar-name" class="text-xs text-gray-400">بدون صورة مختارة</span>
-                </div>
-                <input type="text" id="group-members-input" placeholder="IDs الأعضاء مفصولة بفواصل (مثال: 1001,1002,1003)" class="w-full p-2.5 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
-                <button onclick="createGroup()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2.5 rounded-lg font-bold text-xs transition shadow">إنشاء المجموعة الآن</button>
-            </div>
-        </div>
-
-        <!-- إدارة وتعديل المجموعات الحالية -->
-        <div class="p-4 rounded-xl border border-blue-500/30 bg-gray-700/30">
-            <h2 class="text-sm mb-2 font-semibold text-blue-400">إدارة وتعديل المجموعات الحالية</h2>
-            <div class="space-y-3">
-                <select id="admin-groups-select" onchange="onAdminGroupSelect()" class="w-full p-2.5 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
-                    <option value="">اختر المجموعة للتعديل...</option>
-                </select>
-                <input type="text" id="edit-group-name-input" placeholder="تعديل اسم المجموعة..." class="w-full p-2.5 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
-                <input type="text" id="add-more-members-input" placeholder="إضافة ID مستخدم إضافي للمجموعة..." class="w-full p-2.5 bg-gray-700 rounded-lg text-white text-xs border border-gray-600 focus:outline-none shadow-inner">
-                <div class="flex space-x-2 space-x-reverse">
-                    <button onclick="updateGroupInfo()" class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-black p-2.5 rounded-lg font-bold text-xs transition shadow">حفظ تعديلات المجموعة</button>
-                    <button onclick="deleteCurrentGroup()" class="bg-red-600 hover:bg-red-700 text-white px-4 p-2.5 rounded-lg font-bold text-xs transition shadow">حذف المجموعة</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- الطلبات المعلقة -->
-        <div class="p-4 rounded-xl border border-gray-700 bg-gray-900/40">
-            <h2 class="text-sm mb-3 font-bold text-yellow-400">الطلبات المعلقة:</h2>
-            <div id="pending-users-list" class="space-y-2">
-                <p class="text-gray-400 text-xs">جاري التحميل...</p>
-            </div>
-        </div>
-
-        <!-- التحكم الكامل بالمستخدمين -->
-        <div class="p-4 rounded-xl border border-gray-700 bg-gray-900/40">
-            <h2 class="text-sm mb-3 font-bold text-yellow-400">التحكم الكامل بالمستخدمين (تغيير الـ ID، حظر/فك حظر، حذف، ومراجعة المحادثات):</h2>
-            <div id="all-users-list" class="space-y-2.5">
-                <p class="text-gray-400 text-xs">جاري التحميل...</p>
-            </div>
-        </div>
-
-        <!-- نافذة مراقبة محادثات المستخدم لفحص المخالفات قبل الحظر -->
-        <div id="user-chats-inspector" class="hidden p-4 rounded-xl border border-purple-500/50 bg-gray-900/80 space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-gray-700 pb-3">
-                <div>
-                    <h2 id="inspector-title" class="text-sm font-extrabold text-purple-300">مراجعة محادثات المستخدم</h2>
-                    <p id="inspector-subtitle" class="text-[11px] text-gray-400">اختر محادثة لعرض الرسائل والتحقق من أي مخالفة</p>
-                </div>
-                <div class="flex items-center space-x-2 space-x-reverse">
-                    <button id="inspector-ban-btn" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs transition">حظر هذا الحساب</button>
-                    <button onclick="closeChatInspector()" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg font-bold text-xs transition">إغلاق</button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="md:col-span-1 space-y-2 max-h-80 overflow-y-auto bg-gray-800/70 p-2.5 rounded-xl border border-gray-700">
-                    <p class="text-[11px] font-bold text-yellow-400 mb-1">المحادثات والمجموعات المرتبطة:</p>
-                    <div id="inspector-threads-list" class="space-y-1.5">
-                        <p class="text-xs text-gray-400">جاري البحث عن المحادثات...</p>
-                    </div>
-                </div>
-
-                <div class="md:col-span-2 bg-gray-800/70 p-3 rounded-xl border border-gray-700 flex flex-col max-h-80">
-                    <p id="inspector-thread-header" class="text-xs font-bold text-blue-300 border-b border-gray-700 pb-2 mb-2">لم يتم اختيار محادثة بعد</p>
-                    <div id="inspector-messages-box" class="flex-1 overflow-y-auto space-y-2 text-xs">
-                        <p class="text-gray-400">اختر محادثة من القائمة لعرض رسائلها.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <script>
         const DEFAULT_AVATAR_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
             `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
-                <rect width="120" height="120" fill="#1f2937"/>
-                <circle cx="60" cy="46" r="22" fill="#4b5563"/>
-                <path d="M22 104c4-20 20-32 38-32s34 12 38 32" fill="#4b5563"/>
+                <rect width="120" height="120" fill="#0f172a"/>
+                <circle cx="60" cy="46" r="22" fill="#3b82f6"/>
+                <path d="M22 104c4-20 20-32 38-32s34 12 38 32" fill="#3b82f6"/>
             </svg>`
         );
+
+        const ADMIN_SENDER_KEY = "ADMIN_SUAL";
+        const ADMIN_DISPLAY_NAME = "مشرف سؤال";
+        const ADMIN_SUBTITLE = "مشرف موثق من سؤال";
 
         const firebaseConfig = {
             databaseURL: "https://royal-3cbc1-default-rtdb.firebaseio.com/"
@@ -185,6 +210,7 @@
         let groupAvatarBase64 = DEFAULT_AVATAR_DATA_URI;
         let selectedAdminGroupId = null;
         let allUsersCache = {};
+        let selectedInspectorUserKey = null;
 
         function sanitizeAvatarUrl(url) {
             if (!url || typeof url !== 'string') return DEFAULT_AVATAR_DATA_URI;
@@ -202,27 +228,29 @@
             imgEl.src = sanitizeAvatarUrl(avatarUrl);
         }
 
+        function switchAdminSection(sectionName) {
+            const sections = ['users', 'chats', 'groups', 'settings'];
+            sections.forEach(sec => {
+                const el = document.getElementById('section-' + sec);
+                const btn = document.getElementById('tab-btn-' + sec);
+                if (el) el.classList.toggle('hidden', sec !== sectionName);
+                if (btn) {
+                    btn.className = (sec === sectionName)
+                        ? 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition shadow'
+                        : 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition';
+                }
+            });
+        }
+
         db.ref('app_settings/name').on('value', (snap) => {
             const appName = snap.val() || 'ROYAL';
-            document.getElementById('admin-page-title').innerText = `لوحة تحكم الأدمن — ${appName}`;
-            document.getElementById('admin-panel-title').innerText = `لوحة تحكم تطبيق ${appName} — (العرّاب)`;
+            document.getElementById('admin-page-title').innerText = `${ADMIN_DISPLAY_NAME} — ${appName}`;
         });
 
         db.ref('app_settings/logo').on('value', (snap) => {
-            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), snap.val());
-        });
-
-        db.ref('admin_settings').on('value', (snap) => {
-            const adm = snap.val() || {};
-            const aName = adm.adminName || sessionStorage.getItem('royal_admin_name') || 'العرّاب';
-            const aId = adm.adminId || 'ADMIN-1';
-            document.getElementById('current-admin-name-badge').innerText = aName;
-            document.getElementById('current-admin-id-badge').innerText = aId;
-
-            const nameInput = document.getElementById('admin-profile-name-input');
-            const idInput = document.getElementById('admin-profile-id-input');
-            if (nameInput && document.activeElement !== nameInput) nameInput.value = aName;
-            if (idInput && document.activeElement !== idInput) idInput.value = aId;
+            const logoUrl = sanitizeAvatarUrl(snap.val());
+            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), logoUrl);
+            applyAvatarElementSafe(document.getElementById('admin-header-avatar'), logoUrl);
         });
 
         document.getElementById('app-logo-file').addEventListener('change', function(e) {
@@ -248,32 +276,19 @@
         });
 
         function loginAdminPortal() {
-            const adminName = document.getElementById('admin-login-name-input').value.trim() || 'العرّاب';
             const pin = document.getElementById('admin-pin-input').value;
             if (pin === '2009Qq@2009') {
                 sessionStorage.setItem('royal_admin_logged_in', 'true');
-                sessionStorage.setItem('royal_admin_name', adminName);
-                db.ref('admin_settings/adminName').once('value').then((snap) => {
-                    if (!snap.exists()) {
-                        db.ref('admin_settings').update({ adminName, adminId: 'ADMIN-1' });
-                    }
+                db.ref('admin_settings').update({
+                    adminKey: ADMIN_SENDER_KEY,
+                    adminName: ADMIN_DISPLAY_NAME,
+                    subtitle: ADMIN_SUBTITLE,
+                    verified: true
                 });
                 showAdminMainPanel();
             } else {
                 alert('الرمز السري غير صحيح!');
             }
-        }
-
-        function saveAdminProfile() {
-            const newName = document.getElementById('admin-profile-name-input').value.trim();
-            const newId = document.getElementById('admin-profile-id-input').value.trim();
-            if (!newName || !newId) return alert('يرجى إدخال اسم الأدمن والـ ID الخاص به.');
-            db.ref('admin_settings').update({
-                adminName: newName,
-                adminId: newId
-            });
-            sessionStorage.setItem('royal_admin_name', newName);
-            alert('تم حفظ اسم الأدمن والـ ID الخاص بنجاح!');
         }
 
         function logoutAdminPortal() {
@@ -284,6 +299,7 @@
         function showAdminMainPanel() {
             document.getElementById('admin-auth-screen').classList.add('hidden');
             document.getElementById('admin-main-panel').classList.remove('hidden');
+            switchAdminSection('users');
             loadAdminData();
             loadAdminGroupsList();
         }
@@ -398,6 +414,19 @@
             alert('تم حذف المجموعة.');
         }
 
+        function populateUserSelectDropdown() {
+            const sel = document.getElementById('direct-msg-user-select');
+            if (!sel) return;
+            const prev = selectedInspectorUserKey || sel.value;
+            sel.innerHTML = '<option value="">اختر المستخدم...</option>';
+            Object.entries(allUsersCache).forEach(([key, u]) => {
+                if (u.status !== 'pending') {
+                    sel.innerHTML += `<option value="${key}">${u.username || 'مستخدم'} (ID: ${u.custom_id || '---'})</option>`;
+                }
+            });
+            if (prev && allUsersCache[prev]) sel.value = prev;
+        }
+
         function loadAdminData() {
             db.ref('users').on('value', (snapshot) => {
                 const pendingDiv = document.getElementById('pending-users-list');
@@ -418,10 +447,10 @@
                     if (user.status === 'pending') {
                         hasP = true;
                         pendingDiv.innerHTML += `
-                            <div class="bg-gray-800 p-3 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs border border-gray-700">
-                                <span class="font-bold text-gray-200">${user.username}</span>
+                            <div class="bg-slate-800 p-3 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs border border-slate-700">
+                                <span class="font-bold text-slate-200">${user.username}</span>
                                 <div class="flex items-center space-x-1.5 space-x-reverse">
-                                    <input type="text" id="id_for_${key}" placeholder="أدخل ID" class="p-1.5 bg-gray-900 rounded-lg text-xs w-24 text-white border border-gray-600 text-center focus:outline-none">
+                                    <input type="text" id="id_for_${key}" placeholder="أدخل ID" class="p-1.5 bg-slate-900 rounded-lg text-xs w-24 text-white border border-slate-600 text-center focus:outline-none">
                                     <button onclick="approveUser('${key}')" class="bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg font-bold text-white transition shadow">تفعيل</button>
                                     <button onclick="deleteUser('${key}')" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-bold text-white transition shadow">حذف</button>
                                 </div>
@@ -435,7 +464,7 @@
                             : `<span class="bg-green-600/25 text-green-300 border border-green-500/40 px-2 py-0.5 rounded text-[10px] font-bold">مفعل</span>`;
 
                         allDiv.innerHTML += `
-                            <div class="bg-gray-800 p-3 rounded-xl flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2.5 text-xs border border-gray-700">
+                            <div class="bg-slate-800 p-3 rounded-xl flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2.5 text-xs border border-slate-700">
                                 <div class="space-y-1">
                                     <div class="flex items-center flex-wrap gap-1.5">
                                         <span class="font-bold text-white">${user.username || 'مستخدم'}</span>
@@ -446,9 +475,9 @@
                                 </div>
 
                                 <div class="flex items-center flex-wrap gap-1.5">
-                                    <input type="text" id="edit_id_${key}" value="${user.custom_id || ''}" placeholder="ID جديد" class="p-1.5 bg-gray-900 rounded-lg text-xs w-24 text-white border border-gray-600 text-center focus:outline-none">
+                                    <input type="text" id="edit_id_${key}" value="${user.custom_id || ''}" placeholder="ID جديد" class="p-1.5 bg-slate-900 rounded-lg text-xs w-24 text-white border border-slate-600 text-center focus:outline-none">
                                     <button onclick="changeUserCustomId('${key}')" class="bg-blue-600 hover:bg-blue-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">تغيير الـ ID</button>
-                                    <button onclick="openUserChatInspector('${key}')" class="bg-purple-600 hover:bg-purple-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">المحادثات</button>
+                                    <button onclick="jumpToUserChatsAndMessage('${key}')" class="bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">مراسلة ومحادثات</button>
                                     ${
                                         isBanned
                                             ? `<button onclick="unbanUser('${key}')" class="bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">فك الحظر</button>`
@@ -461,8 +490,10 @@
                     }
                 });
 
-                if (!hasP) pendingDiv.innerHTML = '<p class="text-gray-400 text-xs">لا توجد طلبات معلقة حالياً.</p>';
-                if (!hasA) allDiv.innerHTML = '<p class="text-gray-400 text-xs">لا توجد حسابات مسجلة حالياً.</p>';
+                if (!hasP) pendingDiv.innerHTML = '<p class="text-slate-400 text-xs">لا توجد طلبات معلقة حالياً.</p>';
+                if (!hasA) allDiv.innerHTML = '<p class="text-slate-400 text-xs">لا توجد حسابات مسجلة حالياً.</p>';
+
+                populateUserSelectDropdown();
             });
         }
 
@@ -489,10 +520,10 @@
             if (reason === null) return;
             db.ref('users/' + key).update({
                 status: 'banned',
-                banReason: reason.trim() || 'تم حظر الحساب بواسطة الإدارة',
+                banReason: reason.trim() || 'تم حظر الحساب بواسطة مشرف سؤال',
                 online: false
             }).then(() => {
-                alert('تم حظر الحساب بنجاح.');
+                alert('تم حظر الحساب وإخراجه فوراً من التطبيق.');
             });
         }
 
@@ -507,21 +538,72 @@
         }
 
         function deleteUser(key) {
-            if (confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً من قاعدة البيانات؟')) {
+            if (confirm('هل أنت متأكد من حذف هذا المستخدم نهائياً؟ سيتم إخراجه فوراً من تطبيق المستخدم.')) {
                 db.ref('users/' + key).remove();
+                if (selectedInspectorUserKey === key) selectedInspectorUserKey = null;
             }
         }
 
         /* ==========================================================================
-           فحص محادثات المستخدم ومحادثات المجموعات المنضم إليها
+           مراسلة أي مستخدم باسم (مشرف سؤال) ومراقبة محادثاته
            ========================================================================== */
-        function closeChatInspector() {
-            document.getElementById('user-chats-inspector').classList.add('hidden');
+        function jumpToUserChatsAndMessage(targetKey) {
+            switchAdminSection('chats');
+            const sel = document.getElementById('direct-msg-user-select');
+            if (sel) sel.value = targetKey;
+            onSelectUserForChat(targetKey);
+        }
+
+        function onSelectUserForChat(targetKey) {
+            selectedInspectorUserKey = targetKey || null;
+            if (!targetKey) return;
+            openUserChatInspector(targetKey);
+        }
+
+        async function sendDirectAdminMessage() {
+            const targetKey = selectedInspectorUserKey || document.getElementById('direct-msg-user-select').value;
+            const inputEl = document.getElementById('direct-admin-message-input');
+            const text = (inputEl.value || '').trim();
+            if (!targetKey) return alert('اختر المستخدم أولاً من القائمة.');
+            if (!text) return alert('اكتب نص الرسالة أولاً.');
+
+            const targetUser = allUsersCache[targetKey];
+            if (!targetUser) return alert('المستخدم غير موجود.');
+
+            const now = Date.now();
+            const msgId = 'msg_' + now;
+            const roomId = [ADMIN_SENDER_KEY, targetKey].sort().join('_');
+            const adminLogo = sanitizeAvatarUrl(document.getElementById('admin-header-avatar')?.src);
+
+            await db.ref('messages/' + roomId + '/' + msgId).set({
+                sender: ADMIN_SENDER_KEY,
+                senderName: ADMIN_DISPLAY_NAME,
+                senderSubtitle: ADMIN_SUBTITLE,
+                content: text,
+                type: 'text',
+                timestamp: now,
+                read: false
+            });
+
+            await db.ref('chats_list/' + targetKey + '/' + ADMIN_SENDER_KEY).update({
+                username: ADMIN_DISPLAY_NAME,
+                subtitle: ADMIN_SUBTITLE,
+                custom_id: '',
+                avatar: adminLogo,
+                isAdmin: true,
+                pinned: true,
+                hasFirstMessage: true,
+                lastMessagePreview: text,
+                lastMessageTime: now
+            });
+
+            inputEl.value = '';
+            alert(`تم إرسال الرسالة إلى (${targetUser.username || 'المستخدم'}) باسم ${ADMIN_DISPLAY_NAME}.`);
+            inspectThreadMessages('direct', roomId, `رسائل ${ADMIN_DISPLAY_NAME} مع: ${targetUser.username || targetKey}`);
         }
 
         async function openUserChatInspector(targetKey) {
             const targetUser = allUsersCache[targetKey] || {};
-            const panel = document.getElementById('user-chats-inspector');
             const titleEl = document.getElementById('inspector-title');
             const subEl = document.getElementById('inspector-subtitle');
             const threadsEl = document.getElementById('inspector-threads-list');
@@ -529,13 +611,13 @@
             const threadHeader = document.getElementById('inspector-thread-header');
             const banBtn = document.getElementById('inspector-ban-btn');
 
-            panel.classList.remove('hidden');
-            titleEl.innerText = `مراجعة محادثات: ${targetUser.username || 'مستخدم'} (ID: ${targetUser.custom_id || '---'})`;
-            subEl.innerText = `حالة الحساب الحالية: ${targetUser.status === 'banned' ? 'محظور' : 'مفعل'}`;
-            threadsEl.innerHTML = '<p class="text-xs text-gray-400">جاري تحميل المحادثات...</p>';
-            msgBox.innerHTML = '<p class="text-gray-400">اختر محادثة من القائمة لعرض رسائلها.</p>';
+            titleEl.innerText = `مراجعة ومراسلة: ${targetUser.username || 'مستخدم'} (ID: ${targetUser.custom_id || '---'})`;
+            subEl.innerText = `حالة الحساب: ${targetUser.status === 'banned' ? 'محظور' : 'مفعل'}`;
+            threadsEl.innerHTML = '<p class="text-xs text-slate-400">جاري تحميل المحادثات...</p>';
+            msgBox.innerHTML = '<p class="text-slate-400">اختر محادثة من القائمة لعرض رسائلها.</p>';
             threadHeader.innerText = 'لم يتم اختيار محادثة بعد';
 
+            banBtn.classList.remove('hidden');
             banBtn.onclick = () => banUserWithReason(targetKey);
 
             const [chatsListSnap, groupsSnap, allMessagesSnap] = await Promise.all([
@@ -546,6 +628,14 @@
 
             const threads = [];
             const seenThreadIds = new Set();
+
+            const adminRoomId = [ADMIN_SENDER_KEY, targetKey].sort().join('_');
+            seenThreadIds.add(adminRoomId);
+            threads.push({
+                type: 'direct',
+                roomId: adminRoomId,
+                title: `رسائل (${ADMIN_DISPLAY_NAME}) مع ${targetUser.username || 'المستخدم'}`
+            });
 
             chatsListSnap.forEach((child) => {
                 const peerKey = child.key;
@@ -590,51 +680,49 @@
                 }
             });
 
-            if (threads.length === 0) {
-                threadsEl.innerHTML = '<p class="text-xs text-gray-400">لا توجد محادثات مسجلة لهذا المستخدم.</p>';
-                return;
-            }
-
             threadsEl.innerHTML = threads.map((t, idx) => `
-                <button onclick="inspectThreadMessages('${t.type}', '${t.roomId}', '${t.title.replace(/'/g, "\\'")}')" class="w-full text-right p-2 rounded-lg bg-gray-900 hover:bg-gray-700 text-xs font-bold text-gray-200 border border-gray-700 transition truncate">
+                <button onclick="inspectThreadMessages('${t.type}', '${t.roomId}', '${t.title.replace(/'/g, "\\'")}')" class="w-full text-right p-2 rounded-lg bg-slate-900 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition truncate">
                     ${idx + 1}. ${t.title}
                 </button>
             `).join('');
+
+            inspectThreadMessages('direct', adminRoomId, threads[0].title);
         }
 
         function inspectThreadMessages(type, roomId, title) {
             const headerEl = document.getElementById('inspector-thread-header');
             const boxEl = document.getElementById('inspector-messages-box');
             headerEl.innerText = title;
-            boxEl.innerHTML = '<p class="text-xs text-gray-400">جاري جلب الرسائل...</p>';
+            boxEl.innerHTML = '<p class="text-xs text-slate-400">جاري جلب الرسائل...</p>';
 
             const path = type === 'group' ? ('group_messages/' + roomId) : ('messages/' + roomId);
             db.ref(path).once('value').then((snap) => {
                 if (!snap.exists()) {
-                    boxEl.innerHTML = '<p class="text-xs text-gray-400">لا توجد رسائل في هذه المحادثة.</p>';
+                    boxEl.innerHTML = '<p class="text-xs text-slate-400">لا توجد رسائل في هذه المحادثة بعد.</p>';
                     return;
                 }
 
                 const items = [];
                 snap.forEach((child) => {
                     const m = child.val() || {};
-                    const senderName = m.senderName || allUsersCache[m.sender]?.username || m.sender || 'مستخدم';
+                    const isAdminSender = m.sender === ADMIN_SENDER_KEY;
+                    const senderName = isAdminSender ? ADMIN_DISPLAY_NAME : (m.senderName || allUsersCache[m.sender]?.username || m.sender || 'مستخدم');
                     const timeStr = m.timestamp ? new Date(m.timestamp).toLocaleString('ar-EG') : '';
                     let bodyHtml = '';
 
                     if (m.type === 'image') {
-                        bodyHtml = `<img src="${m.content}" class="w-32 h-32 object-cover rounded-lg border border-gray-600 mt-1">`;
+                        bodyHtml = `<img src="${m.content}" class="w-32 h-32 object-cover rounded-lg border border-slate-600 mt-1">`;
                     } else if (m.type === 'audio') {
                         bodyHtml = `<audio controls class="w-48 h-8 mt-1"><source src="${m.content}"></audio>`;
                     } else {
-                        bodyHtml = `<p class="text-gray-100 mt-0.5 break-words">${m.content || ''}</p>`;
+                        bodyHtml = `<p class="text-slate-100 mt-0.5 break-words">${m.content || ''}</p>`;
                     }
 
                     items.push(`
-                        <div class="bg-gray-900 p-2.5 rounded-lg border border-gray-700/80">
-                            <div class="flex justify-between items-center text-[10px] text-yellow-400 font-bold">
-                                <span>${senderName}</span>
-                                <span class="text-gray-500">${timeStr}</span>
+                        <div class="bg-slate-900 p-2.5 rounded-lg border ${isAdminSender ? 'border-blue-500/40' : 'border-slate-700/80'}">
+                            <div class="flex justify-between items-center text-[10px] font-bold">
+                                <span class="${isAdminSender ? 'text-blue-400' : 'text-yellow-400'}">${senderName}${isAdminSender ? ' ✓' : ''}</span>
+                                <span class="text-slate-500">${timeStr}</span>
                             </div>
                             ${bodyHtml}
                         </div>
@@ -648,6 +736,7 @@
 
         window.onload = function() {
             applyAvatarElementSafe(document.getElementById('admin-logo-preview'), DEFAULT_AVATAR_DATA_URI);
+            applyAvatarElementSafe(document.getElementById('admin-header-avatar'), DEFAULT_AVATAR_DATA_URI);
             if (sessionStorage.getItem('royal_admin_logged_in') === 'true') {
                 showAdminMainPanel();
             }
