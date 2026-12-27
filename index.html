@@ -282,9 +282,20 @@
     let allDeletedAccounts = [];
     let currentRanks = [...DEFAULT_RANKS_15];
     let adminAvatarUrl = "";
+    let streamsStarted = false;
+
+    function getDocUserId(u) {
+      return u?.uid || u?.id || "";
+    }
+
+    function showAdminError(prefix, err) {
+      console.error(prefix, err);
+      alert(`${prefix}: ${err?.message || err || "حدث خطأ غير معروف"}`);
+    }
 
     function renderAdminHeaderAvatar() {
       const box = document.getElementById("adminHeaderAvatarBox");
+      if (!box) return;
       if (adminAvatarUrl) {
         box.innerHTML = `<img src="${adminAvatarUrl}" alt="صورة المشرف" />`;
       } else {
@@ -303,23 +314,31 @@
       reader.onload = () => {
         const img = new Image();
         img.onload = async () => {
-          const canvas = document.createElement("canvas");
-          const maxDim = 240;
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-          adminAvatarUrl = dataUrl;
-          renderAdminHeaderAvatar();
-          await setDoc(doc(db, "settings", "global"), { adminAvatarUrl: dataUrl }, { merge: true });
-          if (auth.currentUser) {
-            await setDoc(doc(db, "users", auth.currentUser.uid), { photoDataUrl: dataUrl }, { merge: true }).catch(() => {});
+          try {
+            const canvas = document.createElement("canvas");
+            const maxDim = 240;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+            adminAvatarUrl = dataUrl;
+            renderAdminHeaderAvatar();
+            await setDoc(doc(db, "settings", "global"), { adminAvatarUrl: dataUrl }, { merge: true });
+            if (auth.currentUser) {
+              await setDoc(doc(db, "users", auth.currentUser.uid), { photoDataUrl: dataUrl }, { merge: true }).catch(() => {});
+            }
+            alert("تم تحديث صورة المشرف بنجاح.");
+          } catch (err) {
+            showAdminError("تعذر حفظ صورة المشرف", err);
+          } finally {
+            e.target.value = "";
           }
-          alert("تم تحديث صورة المشرف بنجاح.");
         };
+        img.onerror = () => alert("تعذر قراءة الصورة المختارة.");
         img.src = reader.result;
       };
+      reader.onerror = () => alert("تعذر تحميل الملف.");
       reader.readAsDataURL(file);
     };
 
@@ -332,18 +351,27 @@
           document.getElementById("adminLoginErr").textContent = "هذا الحساب غير مخوّل لدخول لوحة المشرف.";
         }
       } catch (err) {
-        document.getElementById("adminLoginErr").textContent = err.message;
+        document.getElementById("adminLoginErr").textContent = err?.message || "فشل تسجيل الدخول.";
       }
     };
 
-    window.adminSignOut = () => signOut(auth);
+    window.adminSignOut = async function() {
+      try {
+        await signOut(auth);
+      } catch (err) {
+        showAdminError("تعذر تسجيل الخروج", err);
+      }
+    };
 
     onAuthStateChanged(auth, (user) => {
       if (user && user.uid === ADMIN_UID) {
         document.getElementById("adminLoginBox").classList.add("hidden");
         document.getElementById("adminDashboard").classList.remove("hidden");
         document.getElementById("adminIdentityText").textContent = `${user.email || user.uid} • اضغط لتغيير الصورة`;
-        startAdminStreams();
+        if (!streamsStarted) {
+          streamsStarted = true;
+          startAdminStreams();
+        }
       } else {
         document.getElementById("adminLoginBox").classList.remove("hidden");
         document.getElementById("adminDashboard").classList.add("hidden");
@@ -371,17 +399,29 @@
 
         currentRanks = Array.isArray(d.ranks) && d.ranks.length ? d.ranks : [...DEFAULT_RANKS_15];
         renderRanks15Editor();
+      }, (err) => {
+        console.error("settings stream error:", err);
       });
 
       onSnapshot(collection(db, "users"), (snap) => {
-        allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        allUsers = snap.docs.map(d => {
+          const data = d.data();
+          return { id: d.id, uid: data.uid || d.id, ...data };
+        });
         renderUsersAdminList();
         renderBroadcastTargets();
+      }, (err) => {
+        console.error("users stream error:", err);
       });
 
       onSnapshot(collection(db, "deleted_accounts"), (snap) => {
-        allDeletedAccounts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        allDeletedAccounts = snap.docs.map(d => {
+          const data = d.data();
+          return { id: d.id, uid: data.uid || d.id, ...data };
+        });
         renderDeletedAccountsList();
+      }, (err) => {
+        console.error("deleted_accounts stream error:", err);
       });
 
       onSnapshot(query(collection(db, "moderation_alerts"), orderBy("createdAt", "desc")), (snap) => {
@@ -392,6 +432,7 @@
         }
         box.innerHTML = snap.docs.map(d => {
           const a = d.data();
+          const targetUid = a.userId || a.uid || "";
           const isCheat = a.alertType === "cheat_alert";
           return `<div class="alert-card">
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
@@ -401,12 +442,14 @@
             <div style="margin-top:6px; font-size:13px;"><strong>النص / الحالة:</strong> ${a.originalText || ""}</div>
             <div style="margin-top:4px; font-size:13px; color:#fde68a;"><strong>الترجمة / التوضيح بالعربية:</strong> ${a.arabicTranslation || ""}</div>
             <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-red" onclick="suspendUserTemporarily('${a.userId}')">تعطيل مؤقت بالسبب</button>
-              <button class="btn btn-red" onclick="deleteUserWithReason('${a.userId}')">حذف الحساب بالسبب</button>
+              <button class="btn btn-red" onclick="suspendUserTemporarily('${targetUid}')">تعطيل مؤقت بالسبب</button>
+              <button class="btn btn-red" onclick="deleteUserWithReason('${targetUid}')">حذف الحساب بالسبب</button>
               <button class="btn btn-dark" onclick="deleteAlertDoc('${d.id}')">تجاهل</button>
             </div>
           </div>`;
         }).join("");
+      }, (err) => {
+        console.error("moderation_alerts stream error:", err);
       });
     }
 
@@ -420,6 +463,7 @@
       );
 
       document.getElementById("usersAdminList").innerHTML = filtered.map(u => {
+        const uid = getDocUserId(u);
         const isSuspended = u.accountStatus === "suspended";
         const statusBadge = isSuspended
           ? `<span style="color:#fca5a5; font-size:11px; font-weight:800;"> • معطّل مؤقتاً (${u.suspensionReason || ""})</span>`
@@ -434,14 +478,14 @@
             <div style="font-size:11px; color:#9ca3af;">${u.email || ""} • عملات: <strong>${u.coins ?? 0}</strong> • نقاط: <strong>${u.rankedPoints ?? 0}</strong></div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-green" onclick="adjustCoins('${u.uid}', 100)">+100</button>
-            <button class="btn btn-gold" onclick="adjustCoins('${u.uid}', -50)">-50</button>
-            <button class="btn btn-blue" onclick="toggleBadge('${u.uid}', 'verified', ${Boolean(u.verified)})">توثيق ✔️</button>
-            <button class="btn btn-blue" onclick="toggleBadge('${u.uid}', 'bluePin', ${Boolean(u.bluePin)})">بن 📌</button>
+            <button class="btn btn-green" onclick="adjustCoins('${uid}', 100)">+100</button>
+            <button class="btn btn-gold" onclick="adjustCoins('${uid}', -50)">-50</button>
+            <button class="btn btn-blue" onclick="toggleBadge('${uid}', 'verified', ${Boolean(u.verified)})">توثيق ✔️</button>
+            <button class="btn btn-blue" onclick="toggleBadge('${uid}', 'bluePin', ${Boolean(u.bluePin)})">بن 📌</button>
             ${isSuspended
-              ? `<button class="btn btn-green" onclick="reactivateSuspendedUser('${u.uid}')">فك التعطيل</button>`
-              : `<button class="btn btn-red" onclick="suspendUserTemporarily('${u.uid}')">تعطيل مؤقت</button>`}
-            <button class="btn btn-red" onclick="deleteUserWithReason('${u.uid}')">حذف</button>
+              ? `<button class="btn btn-green" onclick="reactivateSuspendedUser('${uid}')">فك التعطيل</button>`
+              : `<button class="btn btn-red" onclick="suspendUserTemporarily('${uid}')">تعطيل مؤقت</button>`}
+            <button class="btn btn-red" onclick="deleteUserWithReason('${uid}')">حذف</button>
           </div>
         </div>`;
       }).join("");
@@ -453,67 +497,92 @@
         box.innerHTML = `<div style="color:#9ca3af; font-size:12px;">لا توجد حسابات محذوفة حالياً.</div>`;
         return;
       }
-      box.innerHTML = allDeletedAccounts.map(d => `
-        <div class="row-item">
-          <div>
-            <div><strong>${d.username || "مستخدم"}</strong> (ID: ${d.id8 || "-"})</div>
-            <div style="font-size:11px; color:#9ca3af;">${d.email || ""} • سبب الحذف: <span style="color:#fca5a5;">${d.deleteReason || "غير محدد"}</span></div>
+      box.innerHTML = allDeletedAccounts.map(d => {
+        const delId = getDocUserId(d);
+        return `
+          <div class="row-item">
+            <div>
+              <div><strong>${d.username || "مستخدم"}</strong> (ID: ${d.id8 || "-"})</div>
+              <div style="font-size:11px; color:#9ca3af;">${d.email || ""} • سبب الحذف: <span style="color:#fca5a5;">${d.deleteReason || "غير محدد"}</span></div>
+            </div>
+            <button class="btn btn-green" onclick="restoreDeletedAccount('${delId}')">إعادة الحساب</button>
           </div>
-          <button class="btn btn-green" onclick="restoreDeletedAccount('${d.uid || d.id}')">إعادة الحساب</button>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     };
 
     window.adjustCoins = async function(uid, delta) {
-      const target = allUsers.find(u => u.uid === uid);
-      if (!target) return;
-      const nextCoins = Math.max(0, Number(target.coins ?? 0) + delta);
-      await updateDoc(doc(db, "users", uid), { coins: nextCoins });
+      if (!uid) return alert("معرّف المستخدم غير متوفر.");
+      const target = allUsers.find(u => getDocUserId(u) === uid);
+      const nextCoins = Math.max(0, Number(target?.coins ?? 0) + delta);
+      try {
+        await updateDoc(doc(db, "users", uid), { coins: nextCoins });
+      } catch (err) {
+        showAdminError("تعذر تعديل العملات", err);
+      }
     };
 
     window.toggleBadge = async function(uid, field, currentVal) {
-      await updateDoc(doc(db, "users", uid), { [field]: !currentVal });
+      if (!uid) return alert("معرّف المستخدم غير متوفر.");
+      try {
+        await updateDoc(doc(db, "users", uid), { [field]: !currentVal });
+      } catch (err) {
+        showAdminError("تعذر تحديث الشارة", err);
+      }
     };
 
     window.suspendUserTemporarily = async function(uid) {
-      const target = allUsers.find(u => u.uid === uid);
+      if (!uid) return alert("معرّف المستخدم غير متوفر.");
+      const target = allUsers.find(u => getDocUserId(u) === uid);
       const reason = prompt("اكتب سبب تعطيل الحساب مؤقتاً (مثل: غش، ألفاظ نابية):");
       if (!reason || !reason.trim()) return alert("يجب تحديد سبب التعطيل أولاً.");
 
       const cleanReason = reason.trim();
       const nowMs = Date.now();
 
-      await updateDoc(doc(db, "users", uid), {
-        accountStatus: "suspended",
-        suspensionReason: cleanReason,
-        suspendedAtMs: nowMs
-      });
-
-      if (target?.email) {
-        await setDoc(doc(db, "account_restrictions", target.email.toLowerCase()), {
-          email: target.email.toLowerCase(),
-          actionType: "suspended",
-          reason: cleanReason,
-          actionAtMs: nowMs,
-          createdAt: serverTimestamp()
+      try {
+        await updateDoc(doc(db, "users", uid), {
+          accountStatus: "suspended",
+          suspensionReason: cleanReason,
+          suspendedAtMs: nowMs
         });
+
+        if (target?.email) {
+          await setDoc(doc(db, "account_restrictions", target.email.toLowerCase()), {
+            email: target.email.toLowerCase(),
+            actionType: "suspended",
+            reason: cleanReason,
+            actionAtMs: nowMs,
+            createdAt: serverTimestamp()
+          });
+        }
+        alert("تم تعطيل الحساب مؤقتاً.");
+      } catch (err) {
+        showAdminError("تعذر تعطيل الحساب", err);
       }
     };
 
     window.reactivateSuspendedUser = async function(uid) {
-      const target = allUsers.find(u => u.uid === uid);
-      await updateDoc(doc(db, "users", uid), {
-        accountStatus: "active",
-        suspensionReason: "",
-        suspendedAtMs: null
-      });
-      if (target?.email) {
-        await deleteDoc(doc(db, "account_restrictions", target.email.toLowerCase())).catch(() => {});
+      if (!uid) return alert("معرّف المستخدم غير متوفر.");
+      const target = allUsers.find(u => getDocUserId(u) === uid);
+      try {
+        await updateDoc(doc(db, "users", uid), {
+          accountStatus: "active",
+          suspensionReason: "",
+          suspendedAtMs: null
+        });
+        if (target?.email) {
+          await deleteDoc(doc(db, "account_restrictions", target.email.toLowerCase())).catch(() => {});
+        }
+        alert("تم فك التعطيل عن الحساب.");
+      } catch (err) {
+        showAdminError("تعذر فك التعطيل", err);
       }
     };
 
     window.deleteUserWithReason = async function(uid) {
-      const target = allUsers.find(u => u.uid === uid);
+      if (!uid) return alert("معرّف المستخدم غير متوفر.");
+      const target = allUsers.find(u => getDocUserId(u) === uid);
       const reason = prompt("اكتب سبب حذف الحساب:");
       if (!reason || !reason.trim()) return alert("يجب تحديد سبب الحذف أولاً.");
 
@@ -521,114 +590,143 @@
       const nowMs = Date.now();
       const emailLower = (target?.email || "").toLowerCase();
 
-      await setDoc(doc(db, "deleted_accounts", uid), {
-        uid,
-        email: emailLower,
-        id8: target?.id8 || "",
-        username: target?.username || "مستخدم",
-        usernameLower: (target?.username || "").toLowerCase(),
-        countryCode: target?.countryCode || "SY",
-        bio: target?.bio || "",
-        photoDataUrl: target?.photoDataUrl || "",
-        coins: Number(target?.coins ?? 0),
-        rankedPoints: Number(target?.rankedPoints ?? 0),
-        friends: target?.friends || [],
-        verified: Boolean(target?.verified),
-        bluePin: Boolean(target?.bluePin),
-        instagramRewardClaimed: Boolean(target?.instagramRewardClaimed),
-        deleteReason: cleanReason,
-        deletedAtMs: nowMs,
-        createdAt: serverTimestamp()
-      });
-
-      if (emailLower) {
-        await setDoc(doc(db, "account_restrictions", emailLower), {
+      try {
+        await setDoc(doc(db, "deleted_accounts", uid), {
+          uid,
           email: emailLower,
-          actionType: "deleted",
-          reason: cleanReason,
-          actionAtMs: nowMs,
+          id8: target?.id8 || "",
+          username: target?.username || "مستخدم",
+          usernameLower: (target?.username || "").toLowerCase(),
+          countryCode: target?.countryCode || "SY",
+          bio: target?.bio || "",
+          photoDataUrl: target?.photoDataUrl || "",
+          coins: Number(target?.coins ?? 0),
+          rankedPoints: Number(target?.rankedPoints ?? 0),
+          friends: target?.friends || [],
+          verified: Boolean(target?.verified),
+          bluePin: Boolean(target?.bluePin),
+          instagramRewardClaimed: Boolean(target?.instagramRewardClaimed),
+          deleteReason: cleanReason,
+          deletedAtMs: nowMs,
           createdAt: serverTimestamp()
         });
-      }
 
-      await deleteDoc(doc(db, "users", uid));
+        if (emailLower) {
+          await setDoc(doc(db, "account_restrictions", emailLower), {
+            email: emailLower,
+            actionType: "deleted",
+            reason: cleanReason,
+            actionAtMs: nowMs,
+            createdAt: serverTimestamp()
+          });
+        }
+
+        await deleteDoc(doc(db, "users", uid));
+        alert("تم حذف الحساب وحفظ السبب.");
+      } catch (err) {
+        showAdminError("تعذر حذف الحساب", err);
+      }
     };
 
     window.restoreDeletedAccount = async function(deletedUid) {
-      const delSnap = await getDoc(doc(db, "deleted_accounts", deletedUid));
-      if (!delSnap.exists()) return alert("لم يتم العثور على سجل الحساب المحذوف.");
+      if (!deletedUid) return alert("معرّف الحساب المحذوف غير متوفر.");
+      try {
+        const delSnap = await getDoc(doc(db, "deleted_accounts", deletedUid));
+        if (!delSnap.exists()) return alert("لم يتم العثور على سجل الحساب المحذوف.");
 
-      const d = delSnap.data();
-      await setDoc(doc(db, "users", deletedUid), {
-        uid: deletedUid,
-        email: d.email || "",
-        id8: d.id8 || "",
-        username: d.username || "مستخدم",
-        usernameLower: d.usernameLower || (d.username || "مستخدم").toLowerCase(),
-        countryCode: d.countryCode || "SY",
-        bio: d.bio || "",
-        photoDataUrl: d.photoDataUrl || "",
-        coins: Number(d.coins ?? 0),
-        rankedPoints: Number(d.rankedPoints ?? 0),
-        friends: d.friends || [],
-        verified: Boolean(d.verified),
-        bluePin: Boolean(d.bluePin),
-        instagramRewardClaimed: Boolean(d.instagramRewardClaimed),
-        accountStatus: "active",
-        suspensionReason: "",
-        suspendedAtMs: null,
-        restoredAt: serverTimestamp()
-      });
+        const d = delSnap.data();
+        await setDoc(doc(db, "users", deletedUid), {
+          uid: deletedUid,
+          email: d.email || "",
+          id8: d.id8 || "",
+          username: d.username || "مستخدم",
+          usernameLower: d.usernameLower || (d.username || "مستخدم").toLowerCase(),
+          countryCode: d.countryCode || "SY",
+          bio: d.bio || "",
+          photoDataUrl: d.photoDataUrl || "",
+          coins: Number(d.coins ?? 0),
+          rankedPoints: Number(d.rankedPoints ?? 0),
+          friends: d.friends || [],
+          verified: Boolean(d.verified),
+          bluePin: Boolean(d.bluePin),
+          instagramRewardClaimed: Boolean(d.instagramRewardClaimed),
+          accountStatus: "active",
+          suspensionReason: "",
+          suspendedAtMs: null,
+          restoredAt: serverTimestamp()
+        });
 
-      if (d.email) {
-        await deleteDoc(doc(db, "account_restrictions", d.email.toLowerCase())).catch(() => {});
+        if (d.email) {
+          await deleteDoc(doc(db, "account_restrictions", d.email.toLowerCase())).catch(() => {});
+        }
+
+        await deleteDoc(doc(db, "deleted_accounts", deletedUid));
+        alert(`تمت إعادة حساب ${d.username || deletedUid} بنجاح.`);
+      } catch (err) {
+        showAdminError("تعذر إعادة الحساب", err);
       }
-
-      await deleteDoc(doc(db, "deleted_accounts", deletedUid));
-      alert(`تمت إعادة حساب ${d.username || deletedUid} بنجاح.`);
     };
 
     window.deleteAlertDoc = async function(id) {
-      await deleteDoc(doc(db, "moderation_alerts", id));
+      if (!id) return;
+      try {
+        await deleteDoc(doc(db, "moderation_alerts", id));
+      } catch (err) {
+        showAdminError("تعذر حذف التنبيه", err);
+      }
     };
 
     function renderBroadcastTargets() {
       const sel = document.getElementById("broadcastTargetSelect");
+      if (!sel) return;
       sel.innerHTML = `<option value="ALL">جميع اللاعبين</option>` +
-        allUsers.map(u => `<option value="${u.uid}">${u.username} (ID: ${u.id8 || "-"})</option>`).join("");
+        allUsers.map(u => {
+          const uid = getDocUserId(u);
+          return `<option value="${uid}">${u.username || "مستخدم"} (ID: ${u.id8 || "-"})</option>`;
+        }).join("");
     }
 
     window.sendOfficialAdminMessage = async function() {
       const targetVal = document.getElementById("broadcastTargetSelect").value;
       const text = document.getElementById("broadcastTextInput").value.trim();
-      if (!text) return;
+      const statusEl = document.getElementById("broadcastStatus");
+      statusEl.textContent = "";
+      if (!text) return alert("يرجى كتابة نص الرسالة أولاً.");
 
-      await addDoc(collection(db, "admin_messages"), {
-        senderName: "مشرف سؤال",
-        officialBadge: "eight_star_blue",
-        readOnly: true,
-        targetUid: targetVal === "ALL" ? null : targetVal,
-        text,
-        createdAt: serverTimestamp()
-      });
+      try {
+        await addDoc(collection(db, "admin_messages"), {
+          senderName: "مشرف سؤال",
+          officialBadge: "eight_star_blue",
+          readOnly: true,
+          targetUid: targetVal === "ALL" ? null : targetVal,
+          text,
+          createdAt: serverTimestamp()
+        });
 
-      document.getElementById("broadcastTextInput").value = "";
-      document.getElementById("broadcastStatus").textContent = "تم إرسال الرسالة الرسمية بنجاح.";
+        document.getElementById("broadcastTextInput").value = "";
+        statusEl.textContent = "تم إرسال الرسالة الرسمية بنجاح.";
+      } catch (err) {
+        showAdminError("تعذر إرسال الرسالة الرسمية", err);
+      }
     };
 
     window.saveEconomyAndCustomization = async function() {
-      await setDoc(doc(db, "settings", "global"), {
-        entryFee: Number(document.getElementById("cfgEntryFee").value || 50),
-        winPrize: Number(document.getElementById("cfgWinPrize").value || 100),
-        questionReward: Number(document.getElementById("cfgQuestionReward").value || 5),
-        quizWinBonus: Number(document.getElementById("cfgQuizWinBonus").value || 15),
-        myMsgColor: document.getElementById("cfgMyMsgColor").value,
-        otherMsgColor: document.getElementById("cfgOtherMsgColor").value,
-        appIconSvg: document.getElementById("cfgAppIconSvg").value.trim(),
-        instagramUrl: GAME_INSTAGRAM_URL,
-        cooldownMs: ONE_HOUR_MS
-      }, { merge: true });
-      alert("تم حفظ الإعدادات والتخصيص.");
+      try {
+        await setDoc(doc(db, "settings", "global"), {
+          entryFee: Number(document.getElementById("cfgEntryFee").value || 50),
+          winPrize: Number(document.getElementById("cfgWinPrize").value || 100),
+          questionReward: Number(document.getElementById("cfgQuestionReward").value || 5),
+          quizWinBonus: Number(document.getElementById("cfgQuizWinBonus").value || 15),
+          myMsgColor: document.getElementById("cfgMyMsgColor").value,
+          otherMsgColor: document.getElementById("cfgOtherMsgColor").value,
+          appIconSvg: document.getElementById("cfgAppIconSvg").value.trim(),
+          instagramUrl: GAME_INSTAGRAM_URL,
+          cooldownMs: ONE_HOUR_MS
+        }, { merge: true });
+        alert("تم حفظ الإعدادات والتخصيص.");
+      } catch (err) {
+        showAdminError("تعذر حفظ الإعدادات والتخصيص", err);
+      }
     };
 
     function renderRanks15Editor() {
@@ -646,15 +744,19 @@
     }
 
     window.saveRanks15 = async function() {
-      const updated = currentRanks.map((r, i) => ({
-        ...r,
-        minPoints: Number(document.getElementById(`rMin_${i}`).value || 0),
-        maxPoints: document.getElementById(`rMax_${i}`).value === "" ? null : Number(document.getElementById(`rMax_${i}`).value),
-        borderColor: document.getElementById(`rBorder_${i}`).value,
-        nameColor: document.getElementById(`rNameCol_${i}`).value
-      }));
-      await setDoc(doc(db, "settings", "global"), { ranks: updated }, { merge: true });
-      alert("تم حفظ الرتب الـ 15 بنجاح.");
+      try {
+        const updated = currentRanks.map((r, i) => ({
+          ...r,
+          minPoints: Number(document.getElementById(`rMin_${i}`).value || 0),
+          maxPoints: document.getElementById(`rMax_${i}`).value === "" ? null : Number(document.getElementById(`rMax_${i}`).value),
+          borderColor: document.getElementById(`rBorder_${i}`).value,
+          nameColor: document.getElementById(`rNameCol_${i}`).value
+        }));
+        await setDoc(doc(db, "settings", "global"), { ranks: updated }, { merge: true });
+        alert("تم حفظ الرتب الـ 15 بنجاح.");
+      } catch (err) {
+        showAdminError("تعذر حفظ الرتب الـ 15", err);
+      }
     };
   </script>
 </body>
