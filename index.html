@@ -1,826 +1,661 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="admin-page-title">مشرف سؤال — تطبيق الإدارة</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #0b1120;
-            margin: 0;
-        }
-        .sual-admin-profile-card {
-            background: linear-gradient(135deg, rgba(29, 78, 216, 0.32), rgba(15, 23, 42, 0.95) 55%, rgba(67, 56, 202, 0.28));
-            border: 1.5px solid rgba(96, 165, 250, 0.55);
-            box-shadow: 0 12px 30px -8px rgba(37, 99, 235, 0.45);
-        }
-        .sual-admin-name {
-            color: #60a5fa;
-            font-weight: 900;
-            text-shadow: 0 0 14px rgba(96, 165, 250, 0.4);
-        }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم المشرف — سؤال</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #090c14;
+      color: #f3f4f6;
+    }
+    .hidden { display: none !important; }
+    .topbar {
+      background: #111625;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .admin-avatar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .admin-avatar-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #f59e0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 20px;
+      font-weight: 900;
+    }
+    .admin-avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    .container { max-width: 980px; margin: 16px auto; padding: 0 14px 60px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      background: #171e33;
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #f59e0b; color: #111; }
+    .card {
+      background: #121829;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      background: #1b233b;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-gold { background: #f59e0b; color: #111; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-dark { background: #1e2742; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.12); }
+
+    .row-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #182036;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .alert-card {
+      background: rgba(127, 29, 29, 0.25);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
 </head>
-<body class="bg-slate-950 text-white min-h-[100dvh] p-3 sm:p-5">
+<body>
 
-    <!-- واجهة تسجيل دخول الأدمن باسم: مشرف سؤال -->
-    <div id="admin-auth-screen" class="max-w-sm mx-auto my-12 sual-admin-profile-card p-6 rounded-2xl text-center space-y-4">
-        <div class="flex justify-center">
-            <img id="admin-logo-preview" src="" alt="مشرف سؤال" class="w-20 h-20 rounded-full object-cover border-2 border-blue-400 shadow-lg bg-slate-800">
-        </div>
-        <div class="space-y-1">
-            <h1 id="auth-admin-title" class="text-2xl sual-admin-name flex items-center justify-center gap-1.5"></h1>
-            <p class="text-xs font-bold text-blue-200">مشرف موثق من سؤال</p>
-        </div>
-        <input type="password" id="admin-pin-input" placeholder="أدخل رمز الـ PIN السري..." class="w-full p-3 bg-slate-900/90 rounded-xl text-white text-xs border border-blue-400/35 focus:outline-none focus:ring-2 focus:ring-blue-400 text-center">
-        <button onclick="loginAdminPortal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white p-3 rounded-xl font-extrabold text-xs transition shadow-lg">دخول تطبيق مشرف سؤال</button>
+  <header class="topbar">
+    <div class="admin-avatar-wrap" onclick="triggerAdminAvatarPicker()" title="تغيير صورة المشرف">
+      <div class="admin-avatar-box" id="adminHeaderAvatarBox">🛡️</div>
+      <div>
+        <strong style="font-size:15px;">لوحة إدارة «سؤال»</strong>
+        <div id="adminIdentityText" style="font-size:11px; color:#9ca3af;">اضغط على الصورة لتغييرها</div>
+      </div>
+    </div>
+    <input type="file" id="adminAvatarFileInput" accept="image/*" class="hidden" onchange="handleAdminAvatarUpload(event)" />
+
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <button class="btn btn-dark" onclick="triggerAdminAvatarPicker()">تغيير صورة المشرف</button>
+      <a href="https://www.instagram.com/game.soal?lqvp=MWs5OTl3cGRnNGRkNA==" target="_blank" rel="noopener noreferrer"
+         class="btn btn-gold" style="text-decoration:none;">صفحة الإنستغرام</a>
+      <button class="btn btn-dark" onclick="adminSignOut()">تسجيل الخروج</button>
+    </div>
+  </header>
+
+  <div id="adminLoginBox" class="container" style="max-width:440px; margin-top:60px;">
+    <div class="card" style="text-align:center;">
+      <h2 style="margin-top:0;">دخول المشرف</h2>
+      <p style="font-size:12px; color:#9ca3af;">يُسمح فقط للحساب الإداري المعتمد في إعدادات التطبيق.</p>
+      <div id="adminLoginErr" style="color:#fca5a5; font-size:12px; margin-bottom:8px;"></div>
+      <button class="btn btn-gold" style="width:100%; padding:11px; font-size:14px;" onclick="adminGoogleLogin()">
+        تسجيل الدخول عبر Google
+      </button>
+    </div>
+  </div>
+
+  <div id="adminDashboard" class="container hidden">
+    <div class="tabs">
+      <button class="tab-btn active" data-atab="users" onclick="switchAdminTab('users')">المستخدمون والعملات</button>
+      <button class="tab-btn" data-atab="deleted" onclick="switchAdminTab('deleted')">الحسابات المحذوفة</button>
+      <button class="tab-btn" data-atab="alerts" onclick="switchAdminTab('alerts')">تنبيهات الرقابة والغش</button>
+      <button class="tab-btn" data-atab="broadcast" onclick="switchAdminTab('broadcast')">رسائل المشرف الرسمية</button>
+      <button class="tab-btn" data-atab="economy" onclick="switchAdminTab('economy')">العملات والرتب والتخصيص</button>
     </div>
 
-    <!-- تطبيق الأدمن المقسّم -->
-    <div id="admin-main-panel" class="hidden max-w-5xl mx-auto space-y-4">
+    <!-- Users Tab -->
+    <section id="atab-users" class="admin-tab">
+      <div class="card">
+        <h3 style="margin-top:0;">إدارة المستخدمين</h3>
+        <input type="text" id="adminUserSearch" placeholder="بحث بالاسم أو البريد أو الـ ID (8 أرقام)..." oninput="renderUsersAdminList()" />
+        <div id="usersAdminList"></div>
+      </div>
+    </section>
 
-        <!-- بطاقة ملف الأدمن المميزة + إمكانية تغيير صورة المشرف بحرية -->
-        <div class="sual-admin-profile-card p-4 sm:p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
-            <div class="flex items-center gap-3.5">
-                <div class="relative shrink-0">
-                    <img id="admin-header-avatar" src="" alt="مشرف سؤال" onclick="document.getElementById('admin-avatar-file').click()" class="w-14 h-14 rounded-full object-cover border-2 border-blue-400 shadow-md bg-slate-800 cursor-pointer hover:opacity-85 transition" title="انقر لتغيير صورة المشرف">
-                    <input type="file" id="admin-avatar-file" accept="image/*" class="hidden">
-                </div>
-                <div>
-                    <div id="header-admin-title" class="text-lg sm:text-xl sual-admin-name flex items-center gap-1.5"></div>
-                    <p class="text-xs font-semibold text-blue-200 mt-0.5">مشرف موثق من سؤال</p>
-                    <button onclick="document.getElementById('admin-avatar-file').click()" class="mt-1.5 inline-flex items-center gap-1 bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/40 px-2.5 py-1 rounded-lg text-[11px] font-bold transition">
-                        📷 تغيير صورة المشرف
-                    </button>
-                </div>
-            </div>
-            <button onclick="logoutAdminPortal()" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl font-bold text-xs transition shadow">تسجيل الخروج</button>
+    <!-- Deleted Accounts Tab -->
+    <section id="atab-deleted" class="admin-tab hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">الحسابات المحذوفة وإعادة الحساب</h3>
+        <p style="font-size:12px; color:#9ca3af;">إذا تواصل المستخدم مع إدارة التطبيق وتبيّن وجود خطأ في قرار الحذف، يمكنك استعادة حسابه من هنا.</p>
+        <div id="deletedAccountsList"></div>
+      </div>
+    </section>
+
+    <!-- Alerts Tab -->
+    <section id="atab-alerts" class="admin-tab hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">تنبيهات الألفاظ المسيئة والإساءات الدينية والغش</h3>
+        <div id="moderationAlertsList"></div>
+      </div>
+    </section>
+
+    <!-- Official Broadcast Tab -->
+    <section id="atab-broadcast" class="admin-tab hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">إرسال رسالة رسمية باسم «مشرف سؤال»</h3>
+        <p style="font-size:12px; color:#93c5fd;">تظهر في محادثات اللاعبين بلون أزرق مميز وشارة نجمة ثمانية زرقاء ولا تسمح بالرد.</p>
+        <select id="broadcastTargetSelect">
+          <option value="ALL">جميع اللاعبين</option>
+        </select>
+        <textarea id="broadcastTextInput" rows="3" placeholder="اكتب الرسالة الرسمية هنا..."></textarea>
+        <button class="btn btn-blue" onclick="sendOfficialAdminMessage()">إرسال الرسالة الرسمية</button>
+        <div id="broadcastStatus" style="font-size:12px; color:#34d399; margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- Economy, 15 Ranks & Customization Tab -->
+    <section id="atab-economy" class="admin-tab hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">اقتصاد الألعاب والأسئلة</h3>
+        <div class="grid-2">
+          <div>
+            <label style="font-size:12px;">رسوم الدخول / إنشاء الغرفة</label>
+            <input type="number" id="cfgEntryFee" value="50" />
+          </div>
+          <div>
+            <label style="font-size:12px;">جائزة الفوز في اللعبة</label>
+            <input type="number" id="cfgWinPrize" value="100" />
+          </div>
+          <div>
+            <label style="font-size:12px;">مكافأة الإجابة الصحيحة (7 أسئلة)</label>
+            <input type="number" id="cfgQuestionReward" value="5" />
+          </div>
+          <div>
+            <label style="font-size:12px;">مكافأة الفوز بجولة الـ 7 أسئلة</label>
+            <input type="number" id="cfgQuizWinBonus" value="15" />
+          </div>
         </div>
+        <button class="btn btn-gold" onclick="saveEconomyAndCustomization()">حفظ إعدادات العملات</button>
+      </div>
 
-        <!-- شريط الأقسام المقسّمة -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-900 p-2 rounded-2xl border border-slate-800">
-            <button id="tab-btn-users" onclick="switchAdminSection('users')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition shadow">👥 المستخدمون</button>
-            <button id="tab-btn-chats" onclick="switchAdminSection('chats')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">💬 المحادثات والمراسلة</button>
-            <button id="tab-btn-groups" onclick="switchAdminSection('groups')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">🛡️ المجموعات</button>
-            <button id="tab-btn-settings" onclick="switchAdminSection('settings')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">⚙️ إعدادات التطبيق</button>
+      <div class="card">
+        <h3 style="margin-top:0;">تخصيص الألوان وأيقونة التطبيق</h3>
+        <div class="grid-2">
+          <div>
+            <label style="font-size:12px;">لون رسائلي (الافتراضي أصفر)</label>
+            <input type="color" id="cfgMyMsgColor" value="#eab308" style="height:42px; padding:4px;" />
+          </div>
+          <div>
+            <label style="font-size:12px;">لون رسائل الطرف الآخر (الافتراضي أسود)</label>
+            <input type="color" id="cfgOtherMsgColor" value="#111318" style="height:42px; padding:4px;" />
+          </div>
         </div>
+        <label style="font-size:12px;">SVG مخصص لأيقونة التطبيق (اختياري)</label>
+        <textarea id="cfgAppIconSvg" rows="2" placeholder="<svg>...</svg>"></textarea>
+        <button class="btn btn-blue" onclick="saveEconomyAndCustomization()">حفظ التخصيص</button>
+      </div>
 
-        <!-- القسم 1: إدارة المستخدمين والطلبات -->
-        <div id="section-users" class="space-y-4">
-            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
-                <h2 class="text-sm mb-3 font-bold text-yellow-400">الطلبات المعلقة:</h2>
-                <div id="pending-users-list" class="space-y-2">
-                    <p class="text-slate-400 text-xs">جاري التحميل...</p>
-                </div>
-            </div>
+      <div class="card">
+        <h3 style="margin-top:0;">إدارة الرتب (15 رتبة) — تعديل النطاق والألوان</h3>
+        <div id="ranks15EditorList"></div>
+        <button class="btn btn-gold" style="margin-top:8px;" onclick="saveRanks15()">حفظ جميع الرتب الـ 15</button>
+      </div>
+    </section>
+  </div>
 
-            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
-                <h2 class="text-sm mb-3 font-bold text-blue-400">إدارة الحسابات (تغيير الـ ID، حظر/فك حظر، حذف، ومراسلة أو فحص المحادثات):</h2>
-                <div id="all-users-list" class="space-y-2.5">
-                    <p class="text-slate-400 text-xs">جاري التحميل...</p>
-                </div>
-            </div>
-        </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection,
+      onSnapshot, query, orderBy, addDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-        <!-- القسم 2: المحادثات ومراسلة أي مستخدم من حساب مشرف سؤال -->
-        <div id="section-chats" class="hidden p-4 rounded-2xl border border-blue-500/35 bg-slate-900/90 space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
-                <div>
-                    <h2 id="inspector-title" class="text-sm font-extrabold text-blue-300">المحادثات ومراسلة المستخدمين</h2>
-                    <p id="inspector-subtitle" class="text-[11px] text-slate-400">اختر مستخدماً لإرسال رسالة مباشرة له من (مشرف سؤال) أو لمراجعة محادثاته</p>
-                </div>
-                <button id="inspector-ban-btn" class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs transition">حظر هذا الحساب</button>
-            </div>
+    import { firebaseConfig, ADMIN_UID, DEFAULT_GAME_ECONOMY } from "./config.js";
 
-            <!-- إرسال رسالة مباشرة لأي مستخدم -->
-            <div class="p-3.5 rounded-xl bg-slate-800/80 border border-blue-500/30 space-y-2.5">
-                <p class="text-xs font-bold text-blue-300">إرسال رسالة مباشرة إلى مستخدم (باسم مشرف سؤال):</p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <select id="direct-msg-user-select" onchange="onSelectUserForChat(this.value)" class="p-2.5 bg-slate-900 rounded-lg text-xs text-white border border-slate-700 focus:outline-none">
-                        <option value="">اختر المستخدم...</option>
-                    </select>
-                    <input type="text" id="direct-admin-message-input" placeholder="اكتب رسالتك للمستخدم..." class="sm:col-span-2 p-2.5 bg-slate-900 rounded-lg text-xs text-white border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div class="flex justify-end">
-                    <button onclick="sendDirectAdminMessage()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold text-xs transition shadow">إرسال للمستخدم</button>
-                </div>
-            </div>
+    const GAME_INSTAGRAM_URL = "https://www.instagram.com/game.soal?lqvp=MWs5OTl3cGRnNGRkNA==";
+    const ONE_HOUR_MS = 60 * 60 * 1000;
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="md:col-span-1 space-y-2 max-h-80 overflow-y-auto bg-slate-800/60 p-2.5 rounded-xl border border-slate-800">
-                    <p class="text-[11px] font-bold text-yellow-400 mb-1">المحادثات والمجموعات المرتبطة:</p>
-                    <div id="inspector-threads-list" class="space-y-1.5">
-                        <p class="text-xs text-slate-400">اختر مستخدماً لعرض محادثاته.</p>
-                    </div>
-                </div>
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
 
-                <div class="md:col-span-2 bg-slate-800/60 p-3 rounded-xl border border-slate-800 flex flex-col max-h-80">
-                    <p id="inspector-thread-header" class="text-xs font-bold text-blue-300 border-b border-slate-700 pb-2 mb-2">لم يتم اختيار محادثة بعد</p>
-                    <div id="inspector-messages-box" class="flex-1 overflow-y-auto space-y-2 text-xs">
-                        <p class="text-slate-400">اختر محادثة من القائمة لعرض رسائلها.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+    const DEFAULT_RANKS_15 = [
+      { id: "bronze", name: "برونزي", minPoints: 0, maxPoints: 500, borderColor: "#b45309", nameColor: "#cd7f32" },
+      { id: "silver", name: "فضي", minPoints: 501, maxPoints: 1000, borderColor: "#cbd5e1", nameColor: "#e2e8f0" },
+      { id: "platinum", name: "بلاتيني", minPoints: 1001, maxPoints: 1500, borderColor: "#e5e4e2", nameColor: "#f8fafc" },
+      { id: "gold", name: "ذهبي", minPoints: 1501, maxPoints: 2000, borderColor: "#eab308", nameColor: "#facc15" },
+      { id: "warrior", name: "المحارب", minPoints: 2001, maxPoints: 2500, borderColor: "#15803d", nameColor: "#22c55e" },
+      { id: "fighter", name: "المقاتل", minPoints: 2501, maxPoints: 3000, borderColor: "#800020", nameColor: "#e11d48" },
+      { id: "veteran", name: "المخضرم", minPoints: 3001, maxPoints: 3500, borderColor: "#1d4ed8", nameColor: "#3b82f6" },
+      { id: "thunder", name: "الصاعقة", minPoints: 3501, maxPoints: 4000, borderColor: "#db2777", nameColor: "#f472b6" },
+      { id: "phoenix", name: "العنقاء", minPoints: 4001, maxPoints: 5000, borderColor: "#00ff7f", nameColor: "#67e8f9" },
+      { id: "solar", name: "شمسي", minPoints: 5001, maxPoints: 6000, borderColor: "#fef08a", nameColor: "#fde047" },
+      { id: "lunar", name: "قمري", minPoints: 6001, maxPoints: 7000, borderColor: "#2563eb", nameColor: "#dbeafe" },
+      { id: "genius", name: "عبقري", minPoints: 7001, maxPoints: 8000, borderColor: "#10b981", nameColor: "#fde047" },
+      { id: "supreme", name: "خارق", minPoints: 8001, maxPoints: 9000, borderColor: "#76b09b", nameColor: "#a7f3d0" },
+      { id: "hero", name: "البطل", minPoints: 9001, maxPoints: 10000, borderColor: "#007fff", nameColor: "#38bdf8" },
+      { id: "invincible", name: "لا يقهر", minPoints: 10001, maxPoints: null, borderColor: "#9ca3af", nameColor: "#c084fc" }
+    ];
 
-        <!-- القسم 3: إنشاء وإدارة المجموعات -->
-        <div id="section-groups" class="hidden space-y-4">
-            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
-                <h2 class="text-sm mb-2 font-bold text-yellow-400">إنشاء مجموعة جديدة</h2>
-                <div class="space-y-3">
-                    <input type="text" id="group-name-input" placeholder="اسم المجموعة..." class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
-                    <div class="flex items-center space-x-3 space-x-reverse">
-                        <label class="bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-lg text-xs cursor-pointer text-yellow-400 border border-slate-700 transition">
-                            صورة المجموعة
-                            <input type="file" id="group-avatar-file" accept="image/*" class="hidden">
-                        </label>
-                        <span id="group-avatar-name" class="text-xs text-slate-400">بدون صورة مختارة</span>
-                    </div>
-                    <input type="text" id="group-members-input" placeholder="IDs الأعضاء مفصولة بفواصل (مثال: 1001,1002,1003)" class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
-                    <button onclick="createGroup()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2.5 rounded-lg font-bold text-xs transition shadow">إنشاء المجموعة الآن</button>
-                </div>
-            </div>
+    let allUsers = [];
+    let allDeletedAccounts = [];
+    let currentRanks = [...DEFAULT_RANKS_15];
+    let adminAvatarUrl = "";
 
-            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
-                <h2 class="text-sm mb-2 font-bold text-blue-400">إدارة وتعديل المجموعات الحالية</h2>
-                <div class="space-y-3">
-                    <select id="admin-groups-select" onchange="onAdminGroupSelect()" class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
-                        <option value="">اختر المجموعة للتعديل...</option>
-                    </select>
-                    <input type="text" id="edit-group-name-input" placeholder="تعديل اسم المجموعة..." class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
-                    <input type="text" id="add-more-members-input" placeholder="إضافة ID مستخدم إضافي للمجموعة..." class="w-full p-2.5 bg-slate-800 rounded-lg text-white text-xs border border-slate-700 focus:outline-none">
-                    <div class="flex space-x-2 space-x-reverse">
-                        <button onclick="updateGroupInfo()" class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-black p-2.5 rounded-lg font-bold text-xs transition shadow">حفظ تعديلات المجموعة</button>
-                        <button onclick="deleteCurrentGroup()" class="bg-red-600 hover:bg-red-700 text-white px-4 p-2.5 rounded-lg font-bold text-xs transition shadow">حذف المجموعة</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+    function renderAdminHeaderAvatar() {
+      const box = document.getElementById("adminHeaderAvatarBox");
+      if (adminAvatarUrl) {
+        box.innerHTML = `<img src="${adminAvatarUrl}" alt="صورة المشرف" />`;
+      } else {
+        box.innerHTML = `🛡️`;
+      }
+    }
 
-        <!-- القسم 4: إعدادات التطبيق والشعار وصورة المشرف -->
-        <div id="section-settings" class="hidden space-y-4">
-            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
-                <h2 class="text-sm mb-2 font-bold text-blue-400">تغيير صورة المشرف</h2>
-                <div class="flex items-center space-x-3 space-x-reverse">
-                    <button onclick="document.getElementById('admin-avatar-file').click()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold text-xs cursor-pointer transition shadow">
-                        اختر صورة للمشرف
-                    </button>
-                    <span id="admin-avatar-status" class="text-xs text-slate-400">تظهر في بطاقة المشرف ومحادثاته</span>
-                </div>
-            </div>
+    window.triggerAdminAvatarPicker = function() {
+      document.getElementById("adminAvatarFileInput").click();
+    };
 
-            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
-                <h2 class="text-sm mb-2 font-bold text-yellow-400">تعديل اسم تطبيق المستخدمين</h2>
-                <div class="flex space-x-2 space-x-reverse">
-                    <input type="text" id="new-app-name-input" placeholder="أدخل اسم التطبيق الجديد..." class="flex-1 p-2.5 bg-slate-800 rounded-lg text-white text-xs focus:outline-none border border-slate-700">
-                    <button onclick="updateAppName()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2.5 rounded-lg font-bold text-xs transition shadow">حفظ الاسم</button>
-                </div>
-            </div>
-
-            <div class="p-4 rounded-2xl border border-slate-800 bg-slate-900/90">
-                <h2 class="text-sm mb-2 font-bold text-yellow-400">تغيير شعار التطبيق (Logo)</h2>
-                <div class="flex items-center space-x-3 space-x-reverse">
-                    <label class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2 rounded-lg font-bold text-xs cursor-pointer transition shadow">
-                        اختر صورة الشعار
-                        <input type="file" id="app-logo-file" accept="image/*" class="hidden">
-                    </label>
-                    <span id="app-logo-status" class="text-xs text-slate-400">يتم التحديث مباشرة لجميع المستخدمين</span>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <script>
-        const DEFAULT_AVATAR_DATA_URI = "data:image/svg+xml;utf8," + encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
-                <rect width="120" height="120" fill="#0f172a"/>
-                <circle cx="60" cy="46" r="22" fill="#3b82f6"/>
-                <path d="M22 104c4-20 20-32 38-32s34 12 38 32" fill="#3b82f6"/>
-            </svg>`
-        );
-
-        const ADMIN_SENDER_KEY = "ADMIN_SUAL";
-        const ADMIN_DISPLAY_NAME = "مشرف سؤال";
-        const ADMIN_SUBTITLE = "مشرف موثق من سؤال";
-
-        const firebaseConfig = {
-            databaseURL: "https://royal-3cbc1-default-rtdb.firebaseio.com/"
+    window.handleAdminAvatarUpload = async function(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement("canvas");
+          const maxDim = 240;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          adminAvatarUrl = dataUrl;
+          renderAdminHeaderAvatar();
+          await setDoc(doc(db, "settings", "global"), { adminAvatarUrl: dataUrl }, { merge: true });
+          if (auth.currentUser) {
+            await setDoc(doc(db, "users", auth.currentUser.uid), { photoDataUrl: dataUrl }, { merge: true }).catch(() => {});
+          }
+          alert("تم تحديث صورة المشرف بنجاح.");
         };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
 
-        let groupAvatarBase64 = DEFAULT_AVATAR_DATA_URI;
-        let selectedAdminGroupId = null;
-        let allUsersCache = {};
-        let selectedInspectorUserKey = null;
-        let currentAdminAvatarUrl = DEFAULT_AVATAR_DATA_URI;
-
-        function verifiedBadgeSvg(sizeClass = 'w-5 h-5') {
-            return `
-                <svg viewBox="0 0 24 24" class="${sizeClass} inline-block shrink-0 align-middle" aria-label="${ADMIN_SUBTITLE}">
-                    <title>${ADMIN_SUBTITLE}</title>
-                    <path fill="#1D9BF0" d="M12 1.5l2.75 2.15 3.45-.45.95 3.35 3.1 1.55-.85 3.35.85 3.35-3.1 1.55-.95 3.35-3.45-.45L12 22.5l-2.75-2.15-3.45.45-.95-3.35-3.1-1.55.85-3.35-.85-3.35 3.1-1.55.95-3.35 3.45.45L12 1.5z"/>
-                    <path fill="#FFFFFF" d="M10.35 15.85l-3.1-3.1 1.4-1.4 1.7 1.7 5.05-5.05 1.4 1.4-6.45 6.45z"/>
-                </svg>
-            `;
+    window.adminGoogleLogin = async function() {
+      document.getElementById("adminLoginErr").textContent = "";
+      try {
+        const res = await signInWithPopup(auth, provider);
+        if (res.user.uid !== ADMIN_UID) {
+          await signOut(auth);
+          document.getElementById("adminLoginErr").textContent = "هذا الحساب غير مخوّل لدخول لوحة المشرف.";
         }
+      } catch (err) {
+        document.getElementById("adminLoginErr").textContent = err.message;
+      }
+    };
 
-        function sanitizeAvatarUrl(url) {
-            if (!url || typeof url !== 'string') return DEFAULT_AVATAR_DATA_URI;
-            const trimmed = url.trim();
-            if (!trimmed || trimmed.includes('via.placeholder.com')) return DEFAULT_AVATAR_DATA_URI;
-            return trimmed;
+    window.adminSignOut = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user && user.uid === ADMIN_UID) {
+        document.getElementById("adminLoginBox").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        document.getElementById("adminIdentityText").textContent = `${user.email || user.uid} • اضغط لتغيير الصورة`;
+        startAdminStreams();
+      } else {
+        document.getElementById("adminLoginBox").classList.remove("hidden");
+        document.getElementById("adminDashboard").classList.add("hidden");
+      }
+    });
+
+    window.switchAdminTab = function(tab) {
+      document.querySelectorAll(".admin-tab").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`atab-${tab}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
+    };
+
+    function startAdminStreams() {
+      onSnapshot(doc(db, "settings", "global"), (snap) => {
+        const d = snap.exists() ? snap.data() : {};
+        document.getElementById("cfgEntryFee").value = d.entryFee ?? DEFAULT_GAME_ECONOMY.entryFee;
+        document.getElementById("cfgWinPrize").value = d.winPrize ?? DEFAULT_GAME_ECONOMY.winPrize;
+        document.getElementById("cfgQuestionReward").value = d.questionReward ?? DEFAULT_GAME_ECONOMY.questionReward;
+        document.getElementById("cfgQuizWinBonus").value = d.quizWinBonus ?? DEFAULT_GAME_ECONOMY.quizWinBonus;
+        document.getElementById("cfgMyMsgColor").value = d.myMsgColor || "#eab308";
+        document.getElementById("cfgOtherMsgColor").value = d.otherMsgColor || "#111318";
+        document.getElementById("cfgAppIconSvg").value = d.appIconSvg || "";
+        adminAvatarUrl = d.adminAvatarUrl || "";
+        renderAdminHeaderAvatar();
+
+        currentRanks = Array.isArray(d.ranks) && d.ranks.length ? d.ranks : [...DEFAULT_RANKS_15];
+        renderRanks15Editor();
+      });
+
+      onSnapshot(collection(db, "users"), (snap) => {
+        allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderUsersAdminList();
+        renderBroadcastTargets();
+      });
+
+      onSnapshot(collection(db, "deleted_accounts"), (snap) => {
+        allDeletedAccounts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderDeletedAccountsList();
+      });
+
+      onSnapshot(query(collection(db, "moderation_alerts"), orderBy("createdAt", "desc")), (snap) => {
+        const box = document.getElementById("moderationAlertsList");
+        if (snap.empty) {
+          box.innerHTML = `<div style="color:#9ca3af; font-size:12px;">لا توجد تنبيهات حالياً.</div>`;
+          return;
         }
+        box.innerHTML = snap.docs.map(d => {
+          const a = d.data();
+          const isCheat = a.alertType === "cheat_alert";
+          return `<div class="alert-card">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+              <strong>${a.username || "مستخدم"} (ID: ${a.userId8 || "-"})</strong>
+              <span style="font-size:11px; color:#fca5a5;">${isCheat ? (a.cheatMethod || "تنبيه غش") : (a.contextType || "")}</span>
+            </div>
+            <div style="margin-top:6px; font-size:13px;"><strong>النص / الحالة:</strong> ${a.originalText || ""}</div>
+            <div style="margin-top:4px; font-size:13px; color:#fde68a;"><strong>الترجمة / التوضيح بالعربية:</strong> ${a.arabicTranslation || ""}</div>
+            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-red" onclick="suspendUserTemporarily('${a.userId}')">تعطيل مؤقت بالسبب</button>
+              <button class="btn btn-red" onclick="deleteUserWithReason('${a.userId}')">حذف الحساب بالسبب</button>
+              <button class="btn btn-dark" onclick="deleteAlertDoc('${d.id}')">تجاهل</button>
+            </div>
+          </div>`;
+        }).join("");
+      });
+    }
 
-        function applyAvatarElementSafe(imgEl, avatarUrl) {
-            if (!imgEl) return;
-            imgEl.onerror = function() {
-                this.onerror = null;
-                this.src = DEFAULT_AVATAR_DATA_URI;
-            };
-            imgEl.src = sanitizeAvatarUrl(avatarUrl);
-        }
+    window.renderUsersAdminList = function() {
+      const qVal = (document.getElementById("adminUserSearch").value || "").trim().toLowerCase();
+      const filtered = allUsers.filter(u =>
+        !qVal ||
+        (u.username || "").toLowerCase().includes(qVal) ||
+        (u.email || "").toLowerCase().includes(qVal) ||
+        String(u.id8 || "").includes(qVal)
+      );
 
-        function switchAdminSection(sectionName) {
-            const sections = ['users', 'chats', 'groups', 'settings'];
-            sections.forEach(sec => {
-                const el = document.getElementById('section-' + sec);
-                const btn = document.getElementById('tab-btn-' + sec);
-                if (el) el.classList.toggle('hidden', sec !== sectionName);
-                if (btn) {
-                    btn.className = (sec === sectionName)
-                        ? 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition shadow'
-                        : 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 transition';
-                }
-            });
-        }
+      document.getElementById("usersAdminList").innerHTML = filtered.map(u => {
+        const isSuspended = u.accountStatus === "suspended";
+        const statusBadge = isSuspended
+          ? `<span style="color:#fca5a5; font-size:11px; font-weight:800;"> • معطّل مؤقتاً (${u.suspensionReason || ""})</span>`
+          : "";
 
-        db.ref('app_settings/name').on('value', (snap) => {
-            const appName = snap.val() || 'سؤال';
-            document.getElementById('admin-page-title').innerText = `${ADMIN_DISPLAY_NAME} — ${appName}`;
+        return `<div class="row-item">
+          <div>
+            <div>
+              <strong>${u.username || "بدون اسم"}</strong> (ID: ${u.id8 || "-"})
+              ${u.verified ? "✔️" : ""} ${u.bluePin ? "📌" : ""}${statusBadge}
+            </div>
+            <div style="font-size:11px; color:#9ca3af;">${u.email || ""} • عملات: <strong>${u.coins ?? 0}</strong> • نقاط: <strong>${u.rankedPoints ?? 0}</strong></div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="adjustCoins('${u.uid}', 100)">+100</button>
+            <button class="btn btn-gold" onclick="adjustCoins('${u.uid}', -50)">-50</button>
+            <button class="btn btn-blue" onclick="toggleBadge('${u.uid}', 'verified', ${Boolean(u.verified)})">توثيق ✔️</button>
+            <button class="btn btn-blue" onclick="toggleBadge('${u.uid}', 'bluePin', ${Boolean(u.bluePin)})">بن 📌</button>
+            ${isSuspended
+              ? `<button class="btn btn-green" onclick="reactivateSuspendedUser('${u.uid}')">فك التعطيل</button>`
+              : `<button class="btn btn-red" onclick="suspendUserTemporarily('${u.uid}')">تعطيل مؤقت</button>`}
+            <button class="btn btn-red" onclick="deleteUserWithReason('${u.uid}')">حذف</button>
+          </div>
+        </div>`;
+      }).join("");
+    };
+
+    window.renderDeletedAccountsList = function() {
+      const box = document.getElementById("deletedAccountsList");
+      if (!allDeletedAccounts.length) {
+        box.innerHTML = `<div style="color:#9ca3af; font-size:12px;">لا توجد حسابات محذوفة حالياً.</div>`;
+        return;
+      }
+      box.innerHTML = allDeletedAccounts.map(d => `
+        <div class="row-item">
+          <div>
+            <div><strong>${d.username || "مستخدم"}</strong> (ID: ${d.id8 || "-"})</div>
+            <div style="font-size:11px; color:#9ca3af;">${d.email || ""} • سبب الحذف: <span style="color:#fca5a5;">${d.deleteReason || "غير محدد"}</span></div>
+          </div>
+          <button class="btn btn-green" onclick="restoreDeletedAccount('${d.uid || d.id}')">إعادة الحساب</button>
+        </div>
+      `).join("");
+    };
+
+    window.adjustCoins = async function(uid, delta) {
+      const target = allUsers.find(u => u.uid === uid);
+      if (!target) return;
+      const nextCoins = Math.max(0, Number(target.coins ?? 0) + delta);
+      await updateDoc(doc(db, "users", uid), { coins: nextCoins });
+    };
+
+    window.toggleBadge = async function(uid, field, currentVal) {
+      await updateDoc(doc(db, "users", uid), { [field]: !currentVal });
+    };
+
+    window.suspendUserTemporarily = async function(uid) {
+      const target = allUsers.find(u => u.uid === uid);
+      const reason = prompt("اكتب سبب تعطيل الحساب مؤقتاً (مثل: غش، ألفاظ نابية):");
+      if (!reason || !reason.trim()) return alert("يجب تحديد سبب التعطيل أولاً.");
+
+      const cleanReason = reason.trim();
+      const nowMs = Date.now();
+
+      await updateDoc(doc(db, "users", uid), {
+        accountStatus: "suspended",
+        suspensionReason: cleanReason,
+        suspendedAtMs: nowMs
+      });
+
+      if (target?.email) {
+        await setDoc(doc(db, "account_restrictions", target.email.toLowerCase()), {
+          email: target.email.toLowerCase(),
+          actionType: "suspended",
+          reason: cleanReason,
+          actionAtMs: nowMs,
+          createdAt: serverTimestamp()
         });
+      }
+    };
 
-        db.ref('admin_settings/avatar').on('value', (snap) => {
-            const av = sanitizeAvatarUrl(snap.val());
-            currentAdminAvatarUrl = av;
-            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), av);
-            applyAvatarElementSafe(document.getElementById('admin-header-avatar'), av);
+    window.reactivateSuspendedUser = async function(uid) {
+      const target = allUsers.find(u => u.uid === uid);
+      await updateDoc(doc(db, "users", uid), {
+        accountStatus: "active",
+        suspensionReason: "",
+        suspendedAtMs: null
+      });
+      if (target?.email) {
+        await deleteDoc(doc(db, "account_restrictions", target.email.toLowerCase())).catch(() => {});
+      }
+    };
+
+    window.deleteUserWithReason = async function(uid) {
+      const target = allUsers.find(u => u.uid === uid);
+      const reason = prompt("اكتب سبب حذف الحساب:");
+      if (!reason || !reason.trim()) return alert("يجب تحديد سبب الحذف أولاً.");
+
+      const cleanReason = reason.trim();
+      const nowMs = Date.now();
+      const emailLower = (target?.email || "").toLowerCase();
+
+      await setDoc(doc(db, "deleted_accounts", uid), {
+        uid,
+        email: emailLower,
+        id8: target?.id8 || "",
+        username: target?.username || "مستخدم",
+        usernameLower: (target?.username || "").toLowerCase(),
+        countryCode: target?.countryCode || "SY",
+        bio: target?.bio || "",
+        photoDataUrl: target?.photoDataUrl || "",
+        coins: Number(target?.coins ?? 0),
+        rankedPoints: Number(target?.rankedPoints ?? 0),
+        friends: target?.friends || [],
+        verified: Boolean(target?.verified),
+        bluePin: Boolean(target?.bluePin),
+        instagramRewardClaimed: Boolean(target?.instagramRewardClaimed),
+        deleteReason: cleanReason,
+        deletedAtMs: nowMs,
+        createdAt: serverTimestamp()
+      });
+
+      if (emailLower) {
+        await setDoc(doc(db, "account_restrictions", emailLower), {
+          email: emailLower,
+          actionType: "deleted",
+          reason: cleanReason,
+          actionAtMs: nowMs,
+          createdAt: serverTimestamp()
         });
-
-        db.ref('app_settings/logo').on('value', (snap) => {
-            const logoUrl = sanitizeAvatarUrl(snap.val());
-            if (!currentAdminAvatarUrl || currentAdminAvatarUrl === DEFAULT_AVATAR_DATA_URI) {
-                currentAdminAvatarUrl = logoUrl;
-                applyAvatarElementSafe(document.getElementById('admin-logo-preview'), logoUrl);
-                applyAvatarElementSafe(document.getElementById('admin-header-avatar'), logoUrl);
-            }
-        });
-
-        document.getElementById('admin-avatar-file').addEventListener('change', function(e) {
-            if (e.target.files && e.target.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(evt) {
-                    const dataUrl = evt.target.result;
-                    currentAdminAvatarUrl = dataUrl;
-                    applyAvatarElementSafe(document.getElementById('admin-logo-preview'), dataUrl);
-                    applyAvatarElementSafe(document.getElementById('admin-header-avatar'), dataUrl);
-                    db.ref('admin_settings/avatar').set(dataUrl).then(() => {
-                        const statusEl = document.getElementById('admin-avatar-status');
-                        if (statusEl) statusEl.innerText = 'تم تحديث صورة المشرف بنجاح';
-                    });
-                };
-                reader.readAsDataURL(e.target.files[0]);
-            }
-        });
-
-        document.getElementById('app-logo-file').addEventListener('change', function(e) {
-            if (e.target.files && e.target.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(evt) {
-                    db.ref('app_settings/logo').set(evt.target.result);
-                    document.getElementById('app-logo-status').innerText = 'تم رفع الشعار وتحديثه فوراً';
-                };
-                reader.readAsDataURL(e.target.files[0]);
-            }
-        });
-
-        document.getElementById('group-avatar-file').addEventListener('change', function(e) {
-            if (e.target.files && e.target.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(evt) {
-                    groupAvatarBase64 = evt.target.result;
-                    document.getElementById('group-avatar-name').innerText = 'تم اختيار صورة المجموعة بنجاح';
-                };
-                reader.readAsDataURL(e.target.files[0]);
-            }
-        });
-
-        function loginAdminPortal() {
-            const pin = document.getElementById('admin-pin-input').value;
-            if (pin === '2009Qq@2009') {
-                sessionStorage.setItem('royal_admin_logged_in', 'true');
-                db.ref('admin_settings').update({
-                    adminKey: ADMIN_SENDER_KEY,
-                    adminName: ADMIN_DISPLAY_NAME,
-                    subtitle: ADMIN_SUBTITLE,
-                    verified: true,
-                    avatar: currentAdminAvatarUrl
-                });
-                showAdminMainPanel();
-            } else {
-                alert('الرمز السري غير صحيح!');
-            }
-        }
-
-        function logoutAdminPortal() {
-            sessionStorage.removeItem('royal_admin_logged_in');
-            location.reload();
-        }
-
-        function showAdminMainPanel() {
-            document.getElementById('admin-auth-screen').classList.add('hidden');
-            document.getElementById('admin-main-panel').classList.remove('hidden');
-            switchAdminSection('users');
-            loadAdminData();
-            loadAdminGroupsList();
-        }
-
-        function updateAppName() {
-            const newName = document.getElementById('new-app-name-input').value.trim();
-            if (!newName) return;
-            db.ref('app_settings/name').set(newName);
-            document.getElementById('new-app-name-input').value = '';
-            alert('تم تحديث اسم التطبيق بنجاح!');
-        }
-
-        function createGroup() {
-            const gName = document.getElementById('group-name-input').value.trim();
-            const gMembers = document.getElementById('group-members-input').value.trim();
-            if (!gName || !gMembers) return alert('يرجى إدخال اسم المجموعة وأعضائها.');
-
-            const targetIds = gMembers.split(',').map(id => id.trim()).filter(Boolean);
-            db.ref('users').once('value', (snapshot) => {
-                let memberKeys = [];
-                snapshot.forEach((child) => {
-                    if (targetIds.includes(String(child.val().custom_id || '').trim())) {
-                        memberKeys.push(child.key);
-                    }
-                });
-
-                const groupId = 'group_' + Date.now();
-                db.ref('groups/' + groupId).set({
-                    name: gName, avatar: groupAvatarBase64, members: memberKeys
-                });
-
-                memberKeys.forEach(mKey => {
-                    db.ref('group_chats/' + mKey + '/' + groupId).set({
-                        name: gName, avatar: groupAvatarBase64, type: 'group'
-                    });
-                });
-
-                document.getElementById('group-name-input').value = '';
-                document.getElementById('group-members-input').value = '';
-                alert('تم إنشاء المجموعة بنجاح وتوزيعها على الأعضاء!');
-            });
-        }
-
-        function loadAdminGroupsList() {
-            db.ref('groups').on('value', (snapshot) => {
-                const selectEl = document.getElementById('admin-groups-select');
-                if (!selectEl) return;
-                const prevVal = selectEl.value;
-                selectEl.innerHTML = '<option value="">اختر المجموعة للتعديل...</option>';
-                snapshot.forEach((child) => {
-                    const g = child.val() || {};
-                    selectEl.innerHTML += `<option value="${child.key}">${g.name || child.key}</option>`;
-                });
-                if (prevVal) selectEl.value = prevVal;
-            });
-        }
-
-        function onAdminGroupSelect() {
-            selectedAdminGroupId = document.getElementById('admin-groups-select').value;
-            if (!selectedAdminGroupId) return;
-            db.ref('groups/' + selectedAdminGroupId).once('value', (snap) => {
-                if (snap.exists()) {
-                    document.getElementById('edit-group-name-input').value = snap.val().name || '';
-                }
-            });
-        }
-
-        function updateGroupInfo() {
-            if (!selectedAdminGroupId) return alert('اختر مجموعة من القائمة أولاً.');
-            const newName = document.getElementById('edit-group-name-input').value.trim();
-            const newId = document.getElementById('add-more-members-input').value.trim();
-
-            db.ref('groups/' + selectedAdminGroupId).once('value', (snap) => {
-                if (!snap.exists()) return;
-                let data = snap.val();
-                let members = data.members || [];
-
-                if (newId) {
-                    db.ref('users').once('value', (uSnap) => {
-                        uSnap.forEach((child) => {
-                            if (String(child.val().custom_id || '').trim() === newId && !members.includes(child.key)) {
-                                members.push(child.key);
-                            }
-                        });
-                        saveGroupData(selectedAdminGroupId, newName || data.name, data.avatar, members);
-                    });
-                } else {
-                    saveGroupData(selectedAdminGroupId, newName || data.name, data.avatar, members);
-                }
-            });
-        }
-
-        function saveGroupData(gId, name, avatar, members) {
-            db.ref('groups/' + gId).update({ name, avatar, members });
-            members.forEach(mKey => {
-                db.ref('group_chats/' + mKey + '/' + gId).set({ name, avatar, type: 'group' });
-            });
-            document.getElementById('add-more-members-input').value = '';
-            alert('تم حفظ وتحديث بيانات المجموعة بنجاح!');
-        }
-
-        function deleteCurrentGroup() {
-            if (!selectedAdminGroupId) return;
-            db.ref('groups/' + selectedAdminGroupId).remove();
-            db.ref('group_messages/' + selectedAdminGroupId).remove();
-            db.ref('group_chats').once('value', (snap) => {
-                snap.forEach((userChild) => {
-                    userChild.ref.child(selectedAdminGroupId).remove();
-                });
-            });
-            selectedAdminGroupId = null;
-            alert('تم حذف المجموعة.');
-        }
-
-        function populateUserSelectDropdown() {
-            const sel = document.getElementById('direct-msg-user-select');
-            if (!sel) return;
-            const prev = selectedInspectorUserKey || sel.value;
-            sel.innerHTML = '<option value="">اختر المستخدم...</option>';
-            Object.entries(allUsersCache).forEach(([key, u]) => {
-                if (u.status !== 'pending') {
-                    sel.innerHTML += `<option value="${key}">${u.username || 'مستخدم'} (ID: ${u.custom_id || '---'})</option>`;
-                }
-            });
-            if (prev && allUsersCache[prev]) sel.value = prev;
-        }
-
-        function loadAdminData() {
-            db.ref('users').on('value', (snapshot) => {
-                const pendingDiv = document.getElementById('pending-users-list');
-                const allDiv = document.getElementById('all-users-list');
-                if (!pendingDiv || !allDiv) return;
-
-                allUsersCache = {};
-                pendingDiv.innerHTML = '';
-                allDiv.innerHTML = '';
-                let hasP = false, hasA = false;
-
-                snapshot.forEach((child) => {
-                    const key = child.key;
-                    const user = child.val();
-                    if (!user) return;
-                    allUsersCache[key] = user;
-
-                    if (user.status === 'pending') {
-                        hasP = true;
-                        pendingDiv.innerHTML += `
-                            <div class="bg-slate-800 p-3 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs border border-slate-700">
-                                <span class="font-bold text-slate-200">${user.username}</span>
-                                <div class="flex items-center space-x-1.5 space-x-reverse">
-                                    <input type="text" id="id_for_${key}" placeholder="أدخل ID" class="p-1.5 bg-slate-900 rounded-lg text-xs w-24 text-white border border-slate-600 text-center focus:outline-none">
-                                    <button onclick="approveUser('${key}')" class="bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg font-bold text-white transition shadow">تفعيل</button>
-                                    <button onclick="deleteUser('${key}')" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-bold text-white transition shadow">حذف</button>
-                                </div>
-                            </div>
-                        `;
-                    } else {
-                        hasA = true;
-                        const isBanned = user.status === 'banned';
-                        const statusBadge = isBanned
-                            ? `<span class="bg-red-600/30 text-red-300 border border-red-500/40 px-2 py-0.5 rounded text-[10px] font-bold">محظور${user.banReason ? ': ' + user.banReason : ''}</span>`
-                            : `<span class="bg-green-600/25 text-green-300 border border-green-500/40 px-2 py-0.5 rounded text-[10px] font-bold">مفعل</span>`;
-
-                        allDiv.innerHTML += `
-                            <div class="bg-slate-800 p-3 rounded-xl flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2.5 text-xs border border-slate-700">
-                                <div class="space-y-1">
-                                    <div class="flex items-center flex-wrap gap-1.5">
-                                        <span class="font-bold text-white">${user.username || 'مستخدم'}</span>
-                                        <span class="text-yellow-400 font-bold">(ID: ${user.custom_id || '---'})</span>
-                                        <span class="text-green-400 font-bold">${Number(user.points) || 0} نقطة</span>
-                                        ${statusBadge}
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center flex-wrap gap-1.5">
-                                    <input type="text" id="edit_id_${key}" value="${user.custom_id || ''}" placeholder="ID جديد" class="p-1.5 bg-slate-900 rounded-lg text-xs w-24 text-white border border-slate-600 text-center focus:outline-none">
-                                    <button onclick="changeUserCustomId('${key}')" class="bg-blue-600 hover:bg-blue-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">تغيير الـ ID</button>
-                                    <button onclick="jumpToUserChatsAndMessage('${key}')" class="bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">مراسلة ومحادثات</button>
-                                    ${
-                                        isBanned
-                                            ? `<button onclick="unbanUser('${key}')" class="bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">فك الحظر</button>`
-                                            : `<button onclick="banUserWithReason('${key}')" class="bg-amber-600 hover:bg-amber-700 px-2.5 py-1.5 rounded-lg font-bold text-black transition">حظر الحساب</button>`
-                                    }
-                                    <button onclick="deleteUser('${key}')" class="bg-red-600 hover:bg-red-700 px-2.5 py-1.5 rounded-lg font-bold text-white transition">حذف</button>
-                                </div>
-                            </div>
-                        `;
-                    }
-                });
-
-                if (!hasP) pendingDiv.innerHTML = '<p class="text-slate-400 text-xs">لا توجد طلبات معلقة حالياً.</p>';
-                if (!hasA) allDiv.innerHTML = '<p class="text-slate-400 text-xs">لا توجد حسابات مسجلة حالياً.</p>';
-
-                populateUserSelectDropdown();
-            });
-        }
-
-        function approveUser(key) {
-            const inputEl = document.getElementById('id_for_' + key);
-            if (!inputEl) return;
-            const idVal = inputEl.value.trim();
-            if (idVal.length < 2) return alert('الـ ID يجب ألا يقل عن خانتين.');
-            db.ref('users/' + key).update({ custom_id: idVal, status: 'active', banReason: '' });
-        }
-
-        function changeUserCustomId(key) {
-            const inputEl = document.getElementById('edit_id_' + key);
-            if (!inputEl) return;
-            const newId = inputEl.value.trim();
-            if (!newId) return alert('يرجى إدخال الـ ID الجديد.');
-            db.ref('users/' + key).update({ custom_id: newId }).then(() => {
-                alert('تم تحديث الـ ID الخاص بالمستخدم بنجاح!');
-            });
-        }
-
-        function banUserWithReason(key) {
-            const reason = prompt('أدخل سبب الحظر أو المخالفة (اختياري):', 'مخالفة شروط الاستخدام');
-            if (reason === null) return;
-            db.ref('users/' + key).update({
-                status: 'banned',
-                banReason: reason.trim() || 'تم حظر الحساب بواسطة مشرف سؤال',
-                online: false
-            }).then(() => {
-                alert('تم حظر الحساب وإخراجه فوراً من التطبيق.');
-            });
-        }
-
-        function unbanUser(key) {
-            db.ref('users/' + key).update({
-                status: 'active',
-                banReason: ''
-            }).then(() => {
-                alert('تم فك الحظر وإعادة تفعيل الحساب.');
-            });
-        }
-
-        async function deleteUser(key) {
-            if (!key) return;
-            delete allUsersCache[key];
-
-            try {
-                await db.ref('users/' + key).remove();
-                await Promise.all([
-                    db.ref('chats_list/' + key).remove(),
-                    db.ref('group_chats/' + key).remove(),
-                    db.ref('quiz_question_history/' + key).remove(),
-                    db.ref('quiz_rounds_count/' + key).remove()
-                ]);
-
-                const groupsSnap = await db.ref('groups').once('value');
-                groupsSnap.forEach((gChild) => {
-                    const gVal = gChild.val() || {};
-                    if (Array.isArray(gVal.members) && gVal.members.includes(key)) {
-                        const filtered = gVal.members.filter(m => m !== key);
-                        gChild.ref.update({ members: filtered });
-                    }
-                });
-
-                if (selectedInspectorUserKey === key) {
-                    selectedInspectorUserKey = null;
-                    document.getElementById('inspector-title').innerText = 'المحادثات ومراسلة المستخدمين';
-                    document.getElementById('inspector-threads-list').innerHTML = '<p class="text-xs text-slate-400">اختر مستخدماً لعرض محادثاته.</p>';
-                    document.getElementById('inspector-messages-box').innerHTML = '<p class="text-xs text-slate-400">اختر محادثة من القائمة لعرض رسائلها.</p>';
-                }
-
-                populateUserSelectDropdown();
-                alert('تم حذف المستخدم نهائياً وإخراجه من التطبيق.');
-            } catch (err) {
-                console.error('Delete user failed:', err);
-                alert('تعذر حذف المستخدم: ' + (err.message || err));
-            }
-        }
-
-        function jumpToUserChatsAndMessage(targetKey) {
-            switchAdminSection('chats');
-            const sel = document.getElementById('direct-msg-user-select');
-            if (sel) sel.value = targetKey;
-            onSelectUserForChat(targetKey);
-        }
-
-        function onSelectUserForChat(targetKey) {
-            selectedInspectorUserKey = targetKey || null;
-            if (!targetKey) return;
-            openUserChatInspector(targetKey);
-        }
-
-        async function sendDirectAdminMessage() {
-            const targetKey = selectedInspectorUserKey || document.getElementById('direct-msg-user-select').value;
-            const inputEl = document.getElementById('direct-admin-message-input');
-            const text = (inputEl.value || '').trim();
-            if (!targetKey) return alert('اختر المستخدم أولاً من القائمة.');
-            if (!text) return alert('اكتب نص الرسالة أولاً.');
-
-            const targetUser = allUsersCache[targetKey];
-            if (!targetUser) return alert('المستخدم غير موجود.');
-
-            const now = Date.now();
-            const msgId = 'msg_' + now;
-            const roomId = [ADMIN_SENDER_KEY, targetKey].sort().join('_');
-            const adminAv = sanitizeAvatarUrl(currentAdminAvatarUrl);
-
-            await db.ref('messages/' + roomId + '/' + msgId).set({
-                sender: ADMIN_SENDER_KEY,
-                senderName: ADMIN_DISPLAY_NAME,
-                senderSubtitle: ADMIN_SUBTITLE,
-                content: text,
-                type: 'text',
-                timestamp: now,
-                read: false
-            });
-
-            await db.ref('chats_list/' + targetKey + '/' + ADMIN_SENDER_KEY).update({
-                username: ADMIN_DISPLAY_NAME,
-                subtitle: ADMIN_SUBTITLE,
-                custom_id: '',
-                avatar: adminAv,
-                isAdmin: true,
-                pinned: true,
-                hasFirstMessage: true,
-                lastMessagePreview: text,
-                lastMessageTime: now
-            });
-
-            inputEl.value = '';
-            alert(`تم إرسال الرسالة إلى (${targetUser.username || 'المستخدم'}) باسم ${ADMIN_DISPLAY_NAME}.`);
-            inspectThreadMessages('direct', roomId, `رسائل ${ADMIN_DISPLAY_NAME} مع: ${targetUser.username || targetKey}`);
-        }
-
-        async function openUserChatInspector(targetKey) {
-            const targetUser = allUsersCache[targetKey] || {};
-            const titleEl = document.getElementById('inspector-title');
-            const subEl = document.getElementById('inspector-subtitle');
-            const threadsEl = document.getElementById('inspector-threads-list');
-            const msgBox = document.getElementById('inspector-messages-box');
-            const threadHeader = document.getElementById('inspector-thread-header');
-            const banBtn = document.getElementById('inspector-ban-btn');
-
-            titleEl.innerText = `مراجعة ومراسلة: ${targetUser.username || 'مستخدم'} (ID: ${targetUser.custom_id || '---'})`;
-            subEl.innerText = `حالة الحساب: ${targetUser.status === 'banned' ? 'محظور' : 'مفعل'}`;
-            threadsEl.innerHTML = '<p class="text-xs text-slate-400">جاري تحميل المحادثات...</p>';
-            msgBox.innerHTML = '<p class="text-slate-400">اختر محادثة من القائمة لعرض رسائلها.</p>';
-            threadHeader.innerText = 'لم يتم اختيار محادثة بعد';
-
-            banBtn.classList.remove('hidden');
-            banBtn.onclick = () => banUserWithReason(targetKey);
-
-            const [chatsListSnap, groupsSnap, allMessagesSnap] = await Promise.all([
-                db.ref('chats_list/' + targetKey).once('value'),
-                db.ref('groups').once('value'),
-                db.ref('messages').once('value')
-            ]);
-
-            const threads = [];
-            const seenThreadIds = new Set();
-
-            const adminRoomId = [ADMIN_SENDER_KEY, targetKey].sort().join('_');
-            seenThreadIds.add(adminRoomId);
-            threads.push({
-                type: 'direct',
-                roomId: adminRoomId,
-                title: `رسائل (${ADMIN_DISPLAY_NAME}) مع ${targetUser.username || 'المستخدم'}`
-            });
-
-            chatsListSnap.forEach((child) => {
-                const peerKey = child.key;
-                const peerData = child.val() || {};
-                const chatRoomId = [targetKey, peerKey].sort().join('_');
-                if (!seenThreadIds.has(chatRoomId)) {
-                    seenThreadIds.add(chatRoomId);
-                    threads.push({
-                        type: 'direct',
-                        roomId: chatRoomId,
-                        title: `محادثة مع: ${peerData.username || allUsersCache[peerKey]?.username || peerKey}`
-                    });
-                }
-            });
-
-            if (allMessagesSnap.exists()) {
-                allMessagesSnap.forEach((roomSnap) => {
-                    const roomId = roomSnap.key;
-                    if (roomId && roomId.includes(targetKey) && !seenThreadIds.has(roomId)) {
-                        const parts = roomId.split('_');
-                        const otherKey = parts.find(k => k !== targetKey) || 'طرف آخر';
-                        seenThreadIds.add(roomId);
-                        threads.push({
-                            type: 'direct',
-                            roomId,
-                            title: `محادثة مع: ${allUsersCache[otherKey]?.username || otherKey}`
-                        });
-                    }
-                });
-            }
-
-            groupsSnap.forEach((gSnap) => {
-                const gId = gSnap.key;
-                const gData = gSnap.val() || {};
-                const members = Array.isArray(gData.members) ? gData.members : [];
-                if (members.includes(targetKey)) {
-                    threads.push({
-                        type: 'group',
-                        roomId: gId,
-                        title: `مجموعة: ${gData.name || gId}`
-                    });
-                }
-            });
-
-            threadsEl.innerHTML = threads.map((t, idx) => `
-                <button onclick="inspectThreadMessages('${t.type}', '${t.roomId}', '${t.title.replace(/'/g, "\\'")}')" class="w-full text-right p-2 rounded-lg bg-slate-900 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition truncate">
-                    ${idx + 1}. ${t.title}
-                </button>
-            `).join('');
-
-            inspectThreadMessages('direct', adminRoomId, threads[0].title);
-        }
-
-        function inspectThreadMessages(type, roomId, title) {
-            const headerEl = document.getElementById('inspector-thread-header');
-            const boxEl = document.getElementById('inspector-messages-box');
-            headerEl.innerText = title;
-            boxEl.innerHTML = '<p class="text-xs text-slate-400">جاري جلب الرسائل...</p>';
-
-            const path = type === 'group' ? ('group_messages/' + roomId) : ('messages/' + roomId);
-            db.ref(path).once('value').then((snap) => {
-                if (!snap.exists()) {
-                    boxEl.innerHTML = '<p class="text-xs text-slate-400">لا توجد رسائل في هذه المحادثة بعد.</p>';
-                    return;
-                }
-
-                const items = [];
-                snap.forEach((child) => {
-                    const m = child.val() || {};
-                    const isAdminSender = m.sender === ADMIN_SENDER_KEY;
-                    const senderName = isAdminSender ? ADMIN_DISPLAY_NAME : (m.senderName || allUsersCache[m.sender]?.username || m.sender || 'مستخدم');
-                    const timeStr = m.timestamp ? new Date(m.timestamp).toLocaleString('ar-EG') : '';
-                    let bodyHtml = '';
-
-                    if (m.type === 'image') {
-                        bodyHtml = `<img src="${m.content}" class="w-32 h-32 object-cover rounded-lg border border-slate-600 mt-1">`;
-                    } else if (m.type === 'audio') {
-                        bodyHtml = `<audio controls class="w-48 h-8 mt-1"><source src="${m.content}"></audio>`;
-                    } else {
-                        bodyHtml = `<p class="text-slate-100 mt-0.5 break-words">${m.content || ''}</p>`;
-                    }
-
-                    items.push(`
-                        <div class="bg-slate-900 p-2.5 rounded-lg border ${isAdminSender ? 'border-blue-500/40' : 'border-slate-700/80'}">
-                            <div class="flex justify-between items-center text-[10px] font-bold">
-                                <span class="${isAdminSender ? 'text-blue-400 flex items-center gap-1' : 'text-yellow-400'}">${senderName}${isAdminSender ? verifiedBadgeSvg('w-3.5 h-3.5') : ''}</span>
-                                <span class="text-slate-500">${timeStr}</span>
-                            </div>
-                            ${bodyHtml}
-                        </div>
-                    `);
-                });
-
-                boxEl.innerHTML = items.join('');
-                boxEl.scrollTop = boxEl.scrollHeight;
-            });
-        }
-
-        window.onload = function() {
-            const authTitle = document.getElementById('auth-admin-title');
-            const headerTitle = document.getElementById('header-admin-title');
-            if (authTitle) authTitle.innerHTML = `<span>${ADMIN_DISPLAY_NAME}</span>${verifiedBadgeSvg('w-5 h-5')}`;
-            if (headerTitle) headerTitle.innerHTML = `<span>${ADMIN_DISPLAY_NAME}</span>${verifiedBadgeSvg('w-5 h-5')}`;
-
-            applyAvatarElementSafe(document.getElementById('admin-logo-preview'), DEFAULT_AVATAR_DATA_URI);
-            applyAvatarElementSafe(document.getElementById('admin-header-avatar'), DEFAULT_AVATAR_DATA_URI);
-            if (sessionStorage.getItem('royal_admin_logged_in') === 'true') {
-                showAdminMainPanel();
-            }
-        };
-    </script>
+      }
+
+      await deleteDoc(doc(db, "users", uid));
+    };
+
+    window.restoreDeletedAccount = async function(deletedUid) {
+      const delSnap = await getDoc(doc(db, "deleted_accounts", deletedUid));
+      if (!delSnap.exists()) return alert("لم يتم العثور على سجل الحساب المحذوف.");
+
+      const d = delSnap.data();
+      await setDoc(doc(db, "users", deletedUid), {
+        uid: deletedUid,
+        email: d.email || "",
+        id8: d.id8 || "",
+        username: d.username || "مستخدم",
+        usernameLower: d.usernameLower || (d.username || "مستخدم").toLowerCase(),
+        countryCode: d.countryCode || "SY",
+        bio: d.bio || "",
+        photoDataUrl: d.photoDataUrl || "",
+        coins: Number(d.coins ?? 0),
+        rankedPoints: Number(d.rankedPoints ?? 0),
+        friends: d.friends || [],
+        verified: Boolean(d.verified),
+        bluePin: Boolean(d.bluePin),
+        instagramRewardClaimed: Boolean(d.instagramRewardClaimed),
+        accountStatus: "active",
+        suspensionReason: "",
+        suspendedAtMs: null,
+        restoredAt: serverTimestamp()
+      });
+
+      if (d.email) {
+        await deleteDoc(doc(db, "account_restrictions", d.email.toLowerCase())).catch(() => {});
+      }
+
+      await deleteDoc(doc(db, "deleted_accounts", deletedUid));
+      alert(`تمت إعادة حساب ${d.username || deletedUid} بنجاح.`);
+    };
+
+    window.deleteAlertDoc = async function(id) {
+      await deleteDoc(doc(db, "moderation_alerts", id));
+    };
+
+    function renderBroadcastTargets() {
+      const sel = document.getElementById("broadcastTargetSelect");
+      sel.innerHTML = `<option value="ALL">جميع اللاعبين</option>` +
+        allUsers.map(u => `<option value="${u.uid}">${u.username} (ID: ${u.id8 || "-"})</option>`).join("");
+    }
+
+    window.sendOfficialAdminMessage = async function() {
+      const targetVal = document.getElementById("broadcastTargetSelect").value;
+      const text = document.getElementById("broadcastTextInput").value.trim();
+      if (!text) return;
+
+      await addDoc(collection(db, "admin_messages"), {
+        senderName: "مشرف سؤال",
+        officialBadge: "eight_star_blue",
+        readOnly: true,
+        targetUid: targetVal === "ALL" ? null : targetVal,
+        text,
+        createdAt: serverTimestamp()
+      });
+
+      document.getElementById("broadcastTextInput").value = "";
+      document.getElementById("broadcastStatus").textContent = "تم إرسال الرسالة الرسمية بنجاح.";
+    };
+
+    window.saveEconomyAndCustomization = async function() {
+      await setDoc(doc(db, "settings", "global"), {
+        entryFee: Number(document.getElementById("cfgEntryFee").value || 50),
+        winPrize: Number(document.getElementById("cfgWinPrize").value || 100),
+        questionReward: Number(document.getElementById("cfgQuestionReward").value || 5),
+        quizWinBonus: Number(document.getElementById("cfgQuizWinBonus").value || 15),
+        myMsgColor: document.getElementById("cfgMyMsgColor").value,
+        otherMsgColor: document.getElementById("cfgOtherMsgColor").value,
+        appIconSvg: document.getElementById("cfgAppIconSvg").value.trim(),
+        instagramUrl: GAME_INSTAGRAM_URL,
+        cooldownMs: ONE_HOUR_MS
+      }, { merge: true });
+      alert("تم حفظ الإعدادات والتخصيص.");
+    };
+
+    function renderRanks15Editor() {
+      document.getElementById("ranks15EditorList").innerHTML = currentRanks.map((r, i) => `
+        <div class="row-item">
+          <strong>${i + 1}. ${r.name}</strong>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <input type="number" id="rMin_${i}" value="${r.minPoints ?? 0}" style="width:86px; margin:0;" />
+            <input type="number" id="rMax_${i}" value="${r.maxPoints ?? ""}" placeholder="∞" style="width:86px; margin:0;" />
+            <input type="color" id="rBorder_${i}" value="${r.borderColor || "#888888"}" title="لون الإطار" style="width:44px; height:34px; padding:2px; margin:0;" />
+            <input type="color" id="rNameCol_${i}" value="${r.nameColor || "#ffffff"}" title="لون الاسم" style="width:44px; height:34px; padding:2px; margin:0;" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.saveRanks15 = async function() {
+      const updated = currentRanks.map((r, i) => ({
+        ...r,
+        minPoints: Number(document.getElementById(`rMin_${i}`).value || 0),
+        maxPoints: document.getElementById(`rMax_${i}`).value === "" ? null : Number(document.getElementById(`rMax_${i}`).value),
+        borderColor: document.getElementById(`rBorder_${i}`).value,
+        nameColor: document.getElementById(`rNameCol_${i}`).value
+      }));
+      await setDoc(doc(db, "settings", "global"), { ranks: updated }, { merge: true });
+      alert("تم حفظ الرتب الـ 15 بنجاح.");
+    };
+  </script>
 </body>
 </html>
