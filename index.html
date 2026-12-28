@@ -94,18 +94,30 @@
       background: rgba(245, 158, 11, 0.16);
       color: #fde68a;
     }
+    .error-banner {
+      background: rgba(220, 38, 38, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <div id="adminErrorBanner" class="error-banner hidden"></div>
+
     <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
         <h2 style="margin-bottom:4px;">🛡️ لوحة إدارة تطبيق «سؤال»</h2>
         <div id="adminStatusLine" style="font-size:12px; color:var(--muted);">جاري التحقق من صلاحية المشرف...</div>
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="btn btn-gold" id="adminLoginBtn" onclick="loginAdmin()">دخول المشرف (Google)</button>
-        <button class="btn btn-dark hidden" id="adminLogoutBtn" onclick="logoutAdmin()">خروج</button>
+        <button type="button" class="btn btn-gold" id="adminLoginBtn" onclick="window.loginAdmin()">دخول المشرف (Google)</button>
+        <button type="button" class="btn btn-dark hidden" id="adminLogoutBtn" onclick="window.logoutAdmin()">خروج</button>
       </div>
     </div>
 
@@ -121,7 +133,7 @@
           <input type="number" id="setQuestionReward" value="5" />
           <label>مكافأة إضافية للفوز بجولة الـ 7 أسئلة</label>
           <input type="number" id="setQuizWinBonus" value="15" />
-          <button class="btn btn-gold" style="width:100%;" onclick="saveEconomyAndSettings()">حفظ إعدادات الاقتصاد</button>
+          <button type="button" class="btn btn-gold" style="width:100%;" onclick="window.saveEconomyAndSettings()">حفظ إعدادات الاقتصاد</button>
         </div>
 
         <div class="card">
@@ -138,7 +150,7 @@
               <input type="color" id="setOtherMsgColor" value="#111318" />
             </div>
           </div>
-          <button class="btn btn-blue" style="width:100%;" onclick="saveEconomyAndSettings()">حفظ الهوية والألوان</button>
+          <button type="button" class="btn btn-blue" style="width:100%;" onclick="window.saveEconomyAndSettings()">حفظ الهوية والألوان</button>
         </div>
       </div>
 
@@ -151,7 +163,7 @@
         <h3>📢 إرسال رسالة رسمية من مشرف سؤال (الشارة الزرقاء ثمانية النجوم)</h3>
         <input type="text" id="officialMsgText" placeholder="اكتب نص الرسالة الرسمية..." />
         <input type="text" id="officialTargetUid" placeholder="UID مستخدم محدد (اتركه فارغاً للإرسال للجميع)" />
-        <button class="btn btn-gold" onclick="sendOfficialAdminMessage()">إرسال الرسالة الرسمية</button>
+        <button type="button" class="btn btn-gold" onclick="window.sendOfficialAdminMessage()">إرسال الرسالة الرسمية</button>
         <div id="officialMessagesLog" style="margin-top:12px;"></div>
       </div>
 
@@ -167,7 +179,7 @@
 
       <div class="card">
         <h3>👥 إدارة اللاعبين والرتب والعملات والهدايا</h3>
-        <input type="text" id="userSearchInput" placeholder="ابحث بالاسم أو ID أو UID..." oninput="renderAdminUsersList()" />
+        <input type="text" id="userSearchInput" placeholder="ابحث بالاسم أو ID أو UID..." oninput="window.renderAdminUsersList()" />
         <div id="adminUsersList"></div>
       </div>
     </div>
@@ -184,8 +196,30 @@
       onSnapshot, addDoc, query, orderBy, limit, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-    import { firebaseConfig, ADMIN_UID, DEFAULT_GAME_ECONOMY } from "./config.js";
+    const errBanner = document.getElementById("adminErrorBanner");
+    function showAdminError(msg) {
+      if (!errBanner) return;
+      errBanner.textContent = msg;
+      errBanner.classList.remove("hidden");
+    }
 
+    window.addEventListener("error", (ev) => {
+      showAdminError(`خطأ في الصفحة: ${ev.message || "تعذر تنفيذ العملية"}`);
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      const reasonMsg = ev.reason?.message || String(ev.reason || "خطأ غير متوقع");
+      showAdminError(`خطأ في الاتصال أو قاعدة البيانات: ${reasonMsg}`);
+    });
+
+    let cfgModule;
+    try {
+      cfgModule = await import("./config.js");
+    } catch (e) {
+      showAdminError(`تعذر تحميل ملف config.js — تأكد من وجوده في نفس المجلد وتشغيل الصفحة عبر خادم HTTP/HTTPS (${e.message}).`);
+      throw e;
+    }
+
+    const { firebaseConfig, ADMIN_UID, DEFAULT_GAME_ECONOMY } = cfgModule;
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -194,6 +228,7 @@
     setPersistence(auth, browserLocalPersistence).catch(() => {});
 
     let allUsers = [];
+    let listenersStarted = false;
 
     function sanitizeForFirestore(val) {
       if (val === undefined) return null;
@@ -209,7 +244,6 @@
       tarneeb: "🃏 طرنيب", mafia: "🎭 مافيا", ludo: "🎲 لودو", connect4: "🔴 أربعة على التوالي",
       last_card: "🎴 آخر ورقة", uno: "🃏 أونو السريعة"
     };
-
     const BOT_COLORS = ["red", "green", "yellow", "blue", "purple"];
 
     function getRoomSeatLimit(room) {
@@ -219,32 +253,57 @@
       return 4;
     }
 
-    window.loginAdmin = async () => { try { await setPersistence(auth, browserLocalPersistence); await signInWithPopup(auth, provider); } catch (e) { alert(e.message); } };
-    window.logoutAdmin = async () => { await signOut(auth); };
+    window.loginAdmin = async () => {
+      try {
+        errBanner.classList.add("hidden");
+        await setPersistence(auth, browserLocalPersistence).catch(() => {});
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        showAdminError(`فشل تسجيل الدخول: ${e.message}`);
+      }
+    };
+
+    window.logoutAdmin = async () => {
+      try {
+        await signOut(auth);
+        location.reload();
+      } catch (e) {
+        showAdminError(`فشل تسجيل الخروج: ${e.message}`);
+      }
+    };
 
     onAuthStateChanged(auth, (user) => {
-      const isAdmin = Boolean(user && user.uid === ADMIN_UID);
+      const isAdmin = Boolean(user && ADMIN_UID && user.uid === ADMIN_UID);
       document.getElementById("adminLoginBtn").classList.toggle("hidden", Boolean(user));
       document.getElementById("adminLogoutBtn").classList.toggle("hidden", !user);
       document.getElementById("adminBody").classList.toggle("hidden", !isAdmin);
-      if (!user) { document.getElementById("adminStatusLine").textContent = "يرجى تسجيل الدخول بحساب المشرف."; return; }
-      if (!isAdmin) { document.getElementById("adminStatusLine").textContent = `هذا الحساب (${user.uid}) ليس حساب المشرف المعتمد.`; return; }
+      if (!user) {
+        document.getElementById("adminStatusLine").textContent = "يرجى تسجيل الدخول بحساب المشرف.";
+        return;
+      }
+      if (!isAdmin) {
+        document.getElementById("adminStatusLine").textContent = `الحساب الحالي (${user.uid}) لا يطابق ADMIN_UID (${ADMIN_UID || "غير محدد"}).`;
+        return;
+      }
       document.getElementById("adminStatusLine").textContent = `مرحباً بالمشرف • UID: ${user.uid}`;
-      startAdminListeners();
+      if (!listenersStarted) {
+        listenersStarted = true;
+        startAdminListeners();
+      }
     });
 
     function startAdminListeners() {
       onSnapshot(doc(db, "settings", "global"), (snap) => {
         if (!snap.exists()) return;
         const d = snap.data();
-        document.getElementById("setEntryFee").value = d.entryFee ?? DEFAULT_GAME_ECONOMY.entryFee ?? 50;
-        document.getElementById("setWinPrize").value = d.winPrize ?? DEFAULT_GAME_ECONOMY.winPrize ?? 100;
-        document.getElementById("setQuestionReward").value = d.questionReward ?? DEFAULT_GAME_ECONOMY.questionReward ?? 5;
-        document.getElementById("setQuizWinBonus").value = d.quizWinBonus ?? DEFAULT_GAME_ECONOMY.quizWinBonus ?? 15;
+        document.getElementById("setEntryFee").value = d.entryFee ?? DEFAULT_GAME_ECONOMY?.entryFee ?? 50;
+        document.getElementById("setWinPrize").value = d.winPrize ?? DEFAULT_GAME_ECONOMY?.winPrize ?? 100;
+        document.getElementById("setQuestionReward").value = d.questionReward ?? DEFAULT_GAME_ECONOMY?.questionReward ?? 5;
+        document.getElementById("setQuizWinBonus").value = d.quizWinBonus ?? DEFAULT_GAME_ECONOMY?.quizWinBonus ?? 15;
         document.getElementById("setAppIconSvg").value = d.appIconSvg || "";
         document.getElementById("setMyMsgColor").value = d.myMsgColor || "#eab308";
         document.getElementById("setOtherMsgColor").value = d.otherMsgColor || "#111318";
-      });
+      }, (err) => showAdminError(`خطأ في قراءة الإعدادات: ${err.message}`));
 
       onSnapshot(query(collection(db, "rooms"), limit(40)), (snap) => {
         const rooms = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -253,11 +312,14 @@
         box.innerHTML = rooms.map(r => {
           const maxSeats = getRoomSeatLimit(r);
           const activeSeats = (r.seats || []).slice(0, maxSeats).filter(s => s && s.uid).length;
-          return `<div class="user-row"><div><strong>${GAME_LABELS[r.gameType] || r.gameType}</strong> <span class="badge">${r.status === "active" ? "نشطة" : "منتهية"}</span> <span class="badge">${activeSeats}/${maxSeats} مقاعد</span><div style="font-size:11px; color:var(--muted); margin-top:3px;">رمز الغرفة: ${r.id} • الدخول: ${r.entryFee ?? 50} • الجائزة: ${r.winPrize ?? 100}</div></div><div style="display:flex; gap:6px; flex-wrap:wrap;">${r.status === "active" ? `<button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="fillAdminRoomBots('${r.id}')">إضافة بوتات</button>` : ""}${r.status === "active" ? `<button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="finishAdminRoom('${r.id}')">إنهاء</button>` : ""}<button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminRoom('${r.id}')">حذف</button></div></div>`;
+          return `<div class="user-row"><div><strong>${GAME_LABELS[r.gameType] || r.gameType}</strong> <span class="badge">${r.status === "active" ? "نشطة" : "منتهية"}</span> <span class="badge">${activeSeats}/${maxSeats} مقاعد</span><div style="font-size:11px; color:var(--muted); margin-top:3px;">رمز الغرفة: ${r.id} • الدخول: ${r.entryFee ?? 50} • الجائزة: ${r.winPrize ?? 100}</div></div><div style="display:flex; gap:6px; flex-wrap:wrap;">${r.status === "active" ? `<button type="button" class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="window.fillAdminRoomBots('${r.id}')">إضافة بوتات</button>` : ""}${r.status === "active" ? `<button type="button" class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="window.finishAdminRoom('${r.id}')">إنهاء</button>` : ""}<button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="window.deleteAdminRoom('${r.id}')">حذف</button></div></div>`;
         }).join("");
-      });
+      }, (err) => showAdminError(`خطأ في قراءة الغرف: ${err.message}`));
 
-      onSnapshot(collection(db, "users"), (snap) => { allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() })); renderAdminUsersList(); });
+      onSnapshot(collection(db, "users"), (snap) => {
+        allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+        window.renderAdminUsersList();
+      }, (err) => showAdminError(`خطأ في قراءة المستخدمين: ${err.message}`));
 
       onSnapshot(collection(db, "teams"), (snap) => {
         const teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -265,97 +327,120 @@
         if (!teams.length) { box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد فرق مسجلة حالياً.</div>`; return; }
         box.innerHTML = teams.map(t => {
           const warPts = Number(t.warPoints ?? ((t.members || []).length * 140 + 100));
-          return `<div class="user-row"><div><strong>${t.icon || "🛡️"} ${t.name}</strong> <span class="badge">${(t.members || []).length} أعضاء</span><div style="font-size:12px; color:var(--muted); margin-top:3px;">نقاط الحروب: <strong>${warPts}</strong></div></div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustTeamWarPoints('${t.id}', ${warPts})">تعديل نقاط الحرب</button><button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminTeam('${t.id}')">حذف الفريق</button></div></div>`;
+          return `<div class="user-row"><div><strong>${t.icon || "🛡️"} ${t.name}</strong> <span class="badge">${(t.members || []).length} أعضاء</span><div style="font-size:12px; color:var(--muted); margin-top:3px;">نقاط الحروب: <strong>${warPts}</strong></div></div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="window.adjustTeamWarPoints('${t.id}', ${warPts})">تعديل نقاط الحرب</button><button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="window.deleteAdminTeam('${t.id}')">حذف الفريق</button></div></div>`;
         }).join("");
-      });
+      }, (err) => showAdminError(`خطأ في قراءة الفرق: ${err.message}`));
 
       onSnapshot(query(collection(db, "moderation_alerts"), orderBy("createdAt", "desc"), limit(50)), (snap) => {
         const box = document.getElementById("moderationAlertsBox");
         if (snap.empty) { box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد تنبيهات رقابة أو غش حالياً.</div>`; return; }
         box.innerHTML = snap.docs.map(d => {
           const a = { id: d.id, ...d.data() };
-          return `<div class="alert-card"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><div><strong>${a.username || "مستخدم"}</strong> <span class="badge">ID: ${a.userId8 || "-"}</span></div><button class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="dismissAlert('${a.id}')">تجاهل</button></div><div style="font-size:12px; color:#fca5a5; margin-top:6px;">${a.cheatMethod || a.contextType || "مخالفة"} — ${a.targetLabel || ""}</div><div style="font-size:13px; margin-top:4px;">${a.originalText || ""}</div><div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;"><button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="suspendUser('${a.userId}', '${a.email || ""}', 'مخالفة قوانين التطبيق')">تعطيل الحساب</button><button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="banEmailPermanently('${a.email || ""}', 'حظر دائم من الإدارة')">حظر البريد</button></div></div>`;
+          return `<div class="alert-card"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><div><strong>${a.username || "مستخدم"}</strong> <span class="badge">ID: ${a.userId8 || "-"}</span></div><button type="button" class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="window.dismissAlert('${a.id}')">تجاهل</button></div><div style="font-size:12px; color:#fca5a5; margin-top:6px;">${a.cheatMethod || a.contextType || "مخالفة"} — ${a.targetLabel || ""}</div><div style="font-size:13px; margin-top:4px;">${a.originalText || ""}</div><div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;"><button type="button" class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="window.suspendUser('${a.userId}', '${a.email || ""}', 'مخالفة قوانين التطبيق')">تعطيل الحساب</button><button type="button" class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="window.banEmailPermanently('${a.email || ""}', 'حظر دائم من الإدارة')">حظر البريد</button></div></div>`;
         }).join("");
-      });
+      }, (err) => showAdminError(`خطأ في قراءة التنبيهات: ${err.message}`));
 
       onSnapshot(query(collection(db, "admin_messages"), orderBy("createdAt", "desc"), limit(20)), (snap) => {
         document.getElementById("officialMessagesLog").innerHTML = snap.docs.map(d => {
           const m = d.data();
           return `<div class="user-row"><span>${m.text}</span><span class="badge">${m.targetUid ? "خاص: " + m.targetUid : "للجميع"}</span></div>`;
         }).join("");
-      });
+      }, (err) => showAdminError(`خطأ في قراءة الرسائل الرسمية: ${err.message}`));
     }
 
     window.saveEconomyAndSettings = async () => {
-      await setDoc(doc(db, "settings", "global"), sanitizeForFirestore({
-        entryFee: Number(document.getElementById("setEntryFee").value || 50),
-        winPrize: Number(document.getElementById("setWinPrize").value || 100),
-        questionReward: Number(document.getElementById("setQuestionReward").value || 5),
-        quizWinBonus: Number(document.getElementById("setQuizWinBonus").value || 15),
-        appIconSvg: document.getElementById("setAppIconSvg").value.trim(),
-        myMsgColor: document.getElementById("setMyMsgColor").value,
-        otherMsgColor: document.getElementById("setOtherMsgColor").value
-      }), { merge: true });
-      alert("تم حفظ الإعدادات بنجاح.");
+      try {
+        await setDoc(doc(db, "settings", "global"), sanitizeForFirestore({
+          entryFee: Number(document.getElementById("setEntryFee").value || 50),
+          winPrize: Number(document.getElementById("setWinPrize").value || 100),
+          questionReward: Number(document.getElementById("setQuestionReward").value || 5),
+          quizWinBonus: Number(document.getElementById("setQuizWinBonus").value || 15),
+          appIconSvg: document.getElementById("setAppIconSvg").value.trim(),
+          myMsgColor: document.getElementById("setMyMsgColor").value,
+          otherMsgColor: document.getElementById("setOtherMsgColor").value
+        }), { merge: true });
+        alert("تم حفظ الإعدادات بنجاح.");
+      } catch (e) { showAdminError(`تعذر حفظ الإعدادات: ${e.message}`); }
     };
 
     window.fillAdminRoomBots = async (roomId) => {
-      const rSnap = await getDoc(doc(db, "rooms", roomId)); if (!rSnap.exists()) return;
-      const room = rSnap.data(); const maxSeats = getRoomSeatLimit(room); const seats = [...(room.seats || [])];
-      for (let i = 0; i < maxSeats; i++) {
-        if (!seats[i]?.uid) {
-          seats[i] = { ...(seats[i] || {}), seatIndex: i, uid: `bot_${i}`, username: `بوت ${i + 1}`, isBot: true, leftAfterPay: false, idleTurns: 0, color: seats[i]?.color || BOT_COLORS[i % BOT_COLORS.length], ludoPos: seats[i]?.ludoPos || 0, unoHand: seats[i]?.unoHand || [] };
+      try {
+        const rSnap = await getDoc(doc(db, "rooms", roomId)); if (!rSnap.exists()) return;
+        const room = rSnap.data(); const maxSeats = getRoomSeatLimit(room); const seats = [...(room.seats || [])];
+        for (let i = 0; i < maxSeats; i++) {
+          if (!seats[i]?.uid) {
+            seats[i] = { ...(seats[i] || {}), seatIndex: i, uid: `bot_${i}`, username: `بوت ${i + 1}`, isBot: true, leftAfterPay: false, idleTurns: 0, color: seats[i]?.color || BOT_COLORS[i % BOT_COLORS.length], ludoPos: seats[i]?.ludoPos || 0, unoHand: seats[i]?.unoHand || [] };
+          }
         }
-      }
-      await updateDoc(doc(db, "rooms", roomId), sanitizeForFirestore({ seats, turnStartedAtMs: Date.now() }));
+        await updateDoc(doc(db, "rooms", roomId), sanitizeForFirestore({ seats, turnStartedAtMs: Date.now() }));
+        alert("تمت إضافة البوتات للغرفة.");
+      } catch (e) { showAdminError(`تعذر إضافة البوتات: ${e.message}`); }
     };
 
-    window.finishAdminRoom = async (roomId) => { await updateDoc(doc(db, "rooms", roomId), { status: "finished" }); };
-    window.deleteAdminRoom = async (roomId) => { if (!confirm("هل أنت متأكد من حذف هذه الغرفة؟")) return; await deleteDoc(doc(db, "rooms", roomId)); };
+    window.finishAdminRoom = async (roomId) => {
+      try { await updateDoc(doc(db, "rooms", roomId), { status: "finished" }); alert("تم إنهاء الغرفة."); } catch (e) { showAdminError(e.message); }
+    };
+
+    window.deleteAdminRoom = async (roomId) => {
+      if (!confirm("هل أنت متأكد من حذف هذه الغرفة؟")) return;
+      try { await deleteDoc(doc(db, "rooms", roomId)); alert("تم حذف الغرفة."); } catch (e) { showAdminError(e.message); }
+    };
 
     window.sendOfficialAdminMessage = async () => {
       const text = document.getElementById("officialMsgText").value.trim();
       const targetUid = document.getElementById("officialTargetUid").value.trim() || null;
       if (!text) return alert("اكتب نص الرسالة أولاً.");
-      await addDoc(collection(db, "admin_messages"), sanitizeForFirestore({ text, targetUid, senderUid: ADMIN_UID, createdAt: serverTimestamp() }));
-      document.getElementById("officialMsgText").value = ""; document.getElementById("officialTargetUid").value = "";
-      alert("تم إرسال الرسالة الرسمية.");
+      try {
+        await addDoc(collection(db, "admin_messages"), sanitizeForFirestore({ text, targetUid, senderUid: ADMIN_UID, createdAt: serverTimestamp() }));
+        document.getElementById("officialMsgText").value = "";
+        document.getElementById("officialTargetUid").value = "";
+        alert("تم إرسال الرسالة الرسمية.");
+      } catch (e) { showAdminError(`تعذر إرسال الرسالة: ${e.message}`); }
     };
 
-    window.dismissAlert = async (id) => { await deleteDoc(doc(db, "moderation_alerts", id)); };
+    window.dismissAlert = async (id) => { try { await deleteDoc(doc(db, "moderation_alerts", id)); } catch (e) { showAdminError(e.message); } };
+
     window.adjustTeamWarPoints = async (teamId, currentWarPts) => {
       const input = prompt("أدخل نقاط الحروب الجديدة للفريق:", String(currentWarPts));
       if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return;
-      await updateDoc(doc(db, "teams", teamId), { warPoints: Math.max(0, val) });
+      try { await updateDoc(doc(db, "teams", teamId), { warPoints: Math.max(0, val) }); alert("تم تحديث نقاط الحرب."); } catch (e) { showAdminError(e.message); }
     };
-    window.deleteAdminTeam = async (teamId) => { if (!confirm("هل أنت متأكد من حذف هذا الفريق؟")) return; await deleteDoc(doc(db, "teams", teamId)); };
+
+    window.deleteAdminTeam = async (teamId) => {
+      if (!confirm("هل أنت متأكد من حذف هذا الفريق؟")) return;
+      try { await deleteDoc(doc(db, "teams", teamId)); alert("تم حذف الفريق."); } catch (e) { showAdminError(e.message); }
+    };
 
     window.renderAdminUsersList = () => {
       const qVal = (document.getElementById("userSearchInput").value || "").trim().toLowerCase();
       const list = allUsers.filter(u => !qVal || (u.username || "").toLowerCase().includes(qVal) || String(u.id8 || "").includes(qVal) || (u.uid || "").toLowerCase().includes(qVal));
-      document.getElementById("adminUsersList").innerHTML = list.slice(0, 40).map(u => `<div class="user-row"><div><strong>${u.username || "بدون اسم"}</strong> <span class="badge">ID: ${u.id8 || "-"}</span><div style="font-size:12px; color:var(--muted); margin-top:3px;">العملات: <strong>${u.coins ?? 0}</strong> • التصنيف: <strong>${u.rankedPoints ?? 0}</strong> • حب: <strong>${u.lovePoints ?? 0}</strong> • كرم: <strong>${u.generosityCoins ?? 0}</strong> • الحالة: <strong>${u.accountStatus || "active"}</strong></div></div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustCoins('${u.uid}', ${u.coins ?? 0})">+/- عملات</button><button class="btn btn-blue" style="padding:5px 9px; font-size:11px;" onclick="adjustPoints('${u.uid}', ${u.rankedPoints ?? 0})">+/- نقاط</button><button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="adjustGiftsStats('${u.uid}', ${u.lovePoints ?? 0}, ${u.generosityCoins ?? 0})">الهدايا</button><button class="btn btn-success" style="padding:5px 9px; font-size:11px;" onclick="toggleVerify('${u.uid}', ${Boolean(u.verified)})">${u.verified ? "إلغاء توثيق" : "توثيق ✓"}</button><button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="suspendUser('${u.uid}', '${u.email || ""}', 'تعطيل بواسطة المشرف')">تعطيل</button></div></div>`).join("") || `<div style="color:var(--muted); font-size:13px;">لا يوجد مستخدمون مطابقون.</div>`;
+      document.getElementById("adminUsersList").innerHTML = list.slice(0, 40).map(u => `<div class="user-row"><div><strong>${u.username || "بدون اسم"}</strong> <span class="badge">ID: ${u.id8 || "-"}</span><div style="font-size:12px; color:var(--muted); margin-top:3px;">العملات: <strong>${u.coins ?? 0}</strong> • التصنيف: <strong>${u.rankedPoints ?? 0}</strong> • حب: <strong>${u.lovePoints ?? 0}</strong> • كرم: <strong>${u.generosityCoins ?? 0}</strong> • الحالة: <strong>${u.accountStatus || "active"}</strong></div></div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="window.adjustCoins('${u.uid}', ${u.coins ?? 0})">+/- عملات</button><button type="button" class="btn btn-blue" style="padding:5px 9px; font-size:11px;" onclick="window.adjustPoints('${u.uid}', ${u.rankedPoints ?? 0})">+/- نقاط</button><button type="button" class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="window.adjustGiftsStats('${u.uid}', ${u.lovePoints ?? 0}, ${u.generosityCoins ?? 0})">الهدايا</button><button type="button" class="btn btn-success" style="padding:5px 9px; font-size:11px;" onclick="window.toggleVerify('${u.uid}', ${Boolean(u.verified)})">${u.verified ? "إلغاء توثيق" : "توثيق ✓"}</button><button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="window.suspendUser('${u.uid}', '${u.email || ""}', 'تعطيل بواسطة المشرف')">تعطيل</button></div></div>`).join("") || `<div style="color:var(--muted); font-size:13px;">لا يوجد مستخدمون مطابقون.</div>`;
     };
 
-    window.adjustCoins = async (uid, currentCoins) => { const input = prompt("أدخل الرصيد الجديد للعملات:", String(currentCoins)); if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return; await updateDoc(doc(db, "users", uid), { coins: Math.max(0, val) }); };
-    window.adjustPoints = async (uid, currentPts) => { const input = prompt("أدخل نقاط التصنيف الجديدة:", String(currentPts)); if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return; await updateDoc(doc(db, "users", uid), { rankedPoints: Math.max(0, val) }); };
+    window.adjustCoins = async (uid, currentCoins) => { const input = prompt("أدخل الرصيد الجديد للعملات:", String(currentCoins)); if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return; try { await updateDoc(doc(db, "users", uid), { coins: Math.max(0, val) }); alert("تم تحديث العملات."); } catch (e) { showAdminError(e.message); } };
+    window.adjustPoints = async (uid, currentPts) => { const input = prompt("أدخل نقاط التصنيف الجديدة:", String(currentPts)); if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return; try { await updateDoc(doc(db, "users", uid), { rankedPoints: Math.max(0, val) }); alert("تم تحديث النقاط."); } catch (e) { showAdminError(e.message); } };
     window.adjustGiftsStats = async (uid, curLove, curGen) => {
       const loveInput = prompt("نقاط الأكثر حباً:", String(curLove)); if (loveInput === null) return;
       const genInput = prompt("عملات الأكثر كرماً:", String(curGen)); if (genInput === null) return;
       const lovePoints = Number(loveInput); const generosityCoins = Number(genInput);
       if (Number.isNaN(lovePoints) || Number.isNaN(generosityCoins)) return;
-      await updateDoc(doc(db, "users", uid), { lovePoints: Math.max(0, lovePoints), generosityCoins: Math.max(0, generosityCoins) });
+      try { await updateDoc(doc(db, "users", uid), { lovePoints: Math.max(0, lovePoints), generosityCoins: Math.max(0, generosityCoins) }); alert("تم تحديث إحصائيات الهدايا."); } catch (e) { showAdminError(e.message); }
     };
-    window.toggleVerify = async (uid, currentVerified) => { await updateDoc(doc(db, "users", uid), { verified: !currentVerified }); };
+    window.toggleVerify = async (uid, currentVerified) => { try { await updateDoc(doc(db, "users", uid), { verified: !currentVerified }); alert("تم تحديث حالة التوثيق."); } catch (e) { showAdminError(e.message); } };
     window.suspendUser = async (uid, email, reason) => {
       if (!uid) return;
-      await updateDoc(doc(db, "users", uid), { accountStatus: "suspended", suspensionReason: reason });
-      if (email) await setDoc(doc(db, "account_restrictions", email.toLowerCase()), { email: email.toLowerCase(), actionType: "suspended", reason, actionAtMs: Date.now() }, { merge: true });
-      alert("تم تعطيل الحساب.");
+      try {
+        await updateDoc(doc(db, "users", uid), { accountStatus: "suspended", suspensionReason: reason });
+        if (email) await setDoc(doc(db, "account_restrictions", email.toLowerCase()), { email: email.toLowerCase(), actionType: "suspended", reason, actionAtMs: Date.now() }, { merge: true });
+        alert("تم تعطيل الحساب.");
+      } catch (e) { showAdminError(e.message); }
     };
     window.banEmailPermanently = async (email, reason) => {
       if (!email) return alert("لا يوجد بريد إلكتروني مسجل لهذا الحساب.");
-      await setDoc(doc(db, "banned_emails", email.toLowerCase()), sanitizeForFirestore({ email: email.toLowerCase(), reason, bannedAt: serverTimestamp() }));
-      alert(`تم حظر البريد الإلكتروني: ${email}`);
+      try {
+        await setDoc(doc(db, "banned_emails", email.toLowerCase()), sanitizeForFirestore({ email: email.toLowerCase(), reason, bannedAt: serverTimestamp() }));
+        alert(`تم حظر البريد الإلكتروني: ${email}`);
+      } catch (e) { showAdminError(e.message); }
     };
   </script>
 </body>
