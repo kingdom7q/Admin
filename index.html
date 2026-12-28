@@ -3,241 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة تحكم المشرف — سؤال</title>
+  <title>لوحة إدارة تطبيق سؤال (Admin)</title>
   <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #131826;
+      --soft: #1c2336;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --blue: #2563eb;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: #090c14;
-      color: #f3f4f6;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
     }
-    .hidden { display: none !important; }
-    .topbar {
-      background: #111625;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .admin-avatar-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-    }
-    .admin-avatar-box {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: #1e293b;
-      border: 2px solid #f59e0b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      font-size: 20px;
-      font-weight: 900;
-    }
-    .admin-avatar-box img { width: 100%; height: 100%; object-fit: cover; }
-
-    .container { max-width: 980px; margin: 16px auto; padding: 0 14px 60px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .tab-btn {
-      background: #171e33;
-      color: #cbd5e1;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab-btn.active { background: #f59e0b; color: #111; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
     .card {
-      background: #121829;
-      border: 1px solid rgba(255,255,255,0.09);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    input, textarea, select {
-      width: 100%;
-      box-sizing: border-box;
-      background: #1b233b;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      font-size: 13px;
-    }
+    h1, h2, h3, h4 { margin-top: 0; }
     .btn {
       border: none;
       border-radius: 10px;
-      padding: 9px 13px;
-      font-weight: 700;
+      padding: 9px 14px;
+      font-weight: 800;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 13px;
+      transition: transform 0.1s ease;
     }
-    .btn-gold { background: #f59e0b; color: #111; }
-    .btn-blue { background: #2563eb; color: #fff; }
-    .btn-red { background: #dc2626; color: #fff; }
-    .btn-green { background: #059669; color: #fff; }
-    .btn-dark { background: #1e2742; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.12); }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #111; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-dark { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
 
-    .row-item {
+    input, select, textarea {
+      width: 100%;
+      background: var(--soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+
+    .user-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
       flex-wrap: wrap;
-      background: #182036;
-      border: 1px solid rgba(255,255,255,0.08);
+      gap: 10px;
+      background: var(--soft);
+      border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 11px;
       margin-bottom: 8px;
     }
     .alert-card {
-      background: rgba(127, 29, 29, 0.25);
+      background: rgba(220, 38, 38, 0.12);
       border: 1px solid rgba(248, 113, 113, 0.45);
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 10px;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+    .hidden { display: none !important; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
   </style>
 </head>
 <body>
-
-  <header class="topbar">
-    <div class="admin-avatar-wrap" onclick="triggerAdminAvatarPicker()" title="تغيير صورة المشرف">
-      <div class="admin-avatar-box" id="adminHeaderAvatarBox">🛡️</div>
+  <div class="wrap">
+    <!-- الشريط العلوي وتسجيل دخول المشرف -->
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
-        <strong style="font-size:15px;">لوحة إدارة «سؤال»</strong>
-        <div id="adminIdentityText" style="font-size:11px; color:#9ca3af;">اضغط على الصورة لتغييرها</div>
+        <h2 style="margin-bottom:4px;">🛡️ لوحة إدارة تطبيق «سؤال»</h2>
+        <div id="adminStatusLine" style="font-size:12px; color:var(--muted);">جاري التحقق من صلاحية المشرف...</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-gold" id="adminLoginBtn" onclick="loginAdmin()">دخول المشرف (Google)</button>
+        <button class="btn btn-dark hidden" id="adminLogoutBtn" onclick="logoutAdmin()">خروج</button>
       </div>
     </div>
-    <input type="file" id="adminAvatarFileInput" accept="image/*" class="hidden" onchange="handleAdminAvatarUpload(event)" />
 
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <button class="btn btn-dark" onclick="triggerAdminAvatarPicker()">تغيير صورة المشرف</button>
-      <a href="https://www.instagram.com/game.soal?lqvp=MWs5OTl3cGRnNGRkNA==" target="_blank" rel="noopener noreferrer"
-         class="btn btn-gold" style="text-decoration:none;">صفحة الإنستغرام</a>
-      <button class="btn btn-dark" onclick="adminSignOut()">تسجيل الخروج</button>
-    </div>
-  </header>
-
-  <div id="adminLoginBox" class="container" style="max-width:440px; margin-top:60px;">
-    <div class="card" style="text-align:center;">
-      <h2 style="margin-top:0;">دخول المشرف</h2>
-      <p style="font-size:12px; color:#9ca3af;">يُسمح فقط للحساب الإداري المعتمد في إعدادات التطبيق.</p>
-      <div id="adminLoginErr" style="color:#fca5a5; font-size:12px; margin-bottom:8px;"></div>
-      <button class="btn btn-gold" style="width:100%; padding:11px; font-size:14px;" onclick="adminGoogleLogin()">
-        تسجيل الدخول عبر Google
-      </button>
-    </div>
-  </div>
-
-  <div id="adminDashboard" class="container hidden">
-    <div class="tabs">
-      <button class="tab-btn active" data-atab="users" onclick="switchAdminTab('users')">المستخدمون والعملات</button>
-      <button class="tab-btn" data-atab="deleted" onclick="switchAdminTab('deleted')">الحسابات المحذوفة</button>
-      <button class="tab-btn" data-atab="alerts" onclick="switchAdminTab('alerts')">تنبيهات الرقابة والغش</button>
-      <button class="tab-btn" data-atab="broadcast" onclick="switchAdminTab('broadcast')">رسائل المشرف الرسمية</button>
-      <button class="tab-btn" data-atab="economy" onclick="switchAdminTab('economy')">العملات والرتب والتخصيص</button>
-    </div>
-
-    <!-- Users Tab -->
-    <section id="atab-users" class="admin-tab">
-      <div class="card">
-        <h3 style="margin-top:0;">إدارة المستخدمين</h3>
-        <input type="text" id="adminUserSearch" placeholder="بحث بالاسم أو البريد أو الـ ID (8 أرقام)..." oninput="renderUsersAdminList()" />
-        <div id="usersAdminList"></div>
-      </div>
-    </section>
-
-    <!-- Deleted Accounts Tab -->
-    <section id="atab-deleted" class="admin-tab hidden">
-      <div class="card">
-        <h3 style="margin-top:0;">الحسابات المحذوفة وإعادة الحساب</h3>
-        <p style="font-size:12px; color:#9ca3af;">إذا تواصل المستخدم مع إدارة التطبيق وتبيّن وجود خطأ في قرار الحذف، يمكنك استعادة حسابه من هنا.</p>
-        <div id="deletedAccountsList"></div>
-      </div>
-    </section>
-
-    <!-- Alerts Tab -->
-    <section id="atab-alerts" class="admin-tab hidden">
-      <div class="card">
-        <h3 style="margin-top:0;">تنبيهات الألفاظ المسيئة والإساءات الدينية والغش</h3>
-        <div id="moderationAlertsList"></div>
-      </div>
-    </section>
-
-    <!-- Official Broadcast Tab -->
-    <section id="atab-broadcast" class="admin-tab hidden">
-      <div class="card">
-        <h3 style="margin-top:0;">إرسال رسالة رسمية باسم «مشرف سؤال»</h3>
-        <p style="font-size:12px; color:#93c5fd;">تظهر في محادثات اللاعبين بلون أزرق مميز وشارة نجمة ثمانية زرقاء ولا تسمح بالرد.</p>
-        <select id="broadcastTargetSelect">
-          <option value="ALL">جميع اللاعبين</option>
-        </select>
-        <textarea id="broadcastTextInput" rows="3" placeholder="اكتب الرسالة الرسمية هنا..."></textarea>
-        <button class="btn btn-blue" onclick="sendOfficialAdminMessage()">إرسال الرسالة الرسمية</button>
-        <div id="broadcastStatus" style="font-size:12px; color:#34d399; margin-top:8px;"></div>
-      </div>
-    </section>
-
-    <!-- Economy, 15 Ranks & Customization Tab -->
-    <section id="atab-economy" class="admin-tab hidden">
-      <div class="card">
-        <h3 style="margin-top:0;">اقتصاد الألعاب والأسئلة</h3>
-        <div class="grid-2">
-          <div>
-            <label style="font-size:12px;">رسوم الدخول / إنشاء الغرفة</label>
-            <input type="number" id="cfgEntryFee" value="50" />
-          </div>
-          <div>
-            <label style="font-size:12px;">جائزة الفوز في اللعبة</label>
-            <input type="number" id="cfgWinPrize" value="100" />
-          </div>
-          <div>
-            <label style="font-size:12px;">مكافأة الإجابة الصحيحة (7 أسئلة)</label>
-            <input type="number" id="cfgQuestionReward" value="5" />
-          </div>
-          <div>
-            <label style="font-size:12px;">مكافأة الفوز بجولة الـ 7 أسئلة</label>
-            <input type="number" id="cfgQuizWinBonus" value="15" />
-          </div>
+    <div id="adminBody" class="hidden">
+      <!-- الاقتصاد والهوية وألوان الرسائل -->
+      <div class="grid-2">
+        <div class="card">
+          <h3>💰 إعدادات العملات ومكافآت الـ 7 أسئلة</h3>
+          <label>رسوم دخول المسابقات والغرف</label>
+          <input type="number" id="setEntryFee" value="50" />
+          <label>جائزة الفوز القياسية في الغرف</label>
+          <input type="number" id="setWinPrize" value="100" />
+          <label>مكافأة كل إجابة صحيحة (تحدي الـ 7 أسئلة)</label>
+          <input type="number" id="setQuestionReward" value="5" />
+          <label>مكافأة إضافية للفوز بجولة الـ 7 أسئلة</label>
+          <input type="number" id="setQuizWinBonus" value="15" />
+          <button class="btn btn-gold" style="width:100%;" onclick="saveEconomyAndSettings()">حفظ إعدادات الاقتصاد</button>
         </div>
-        <button class="btn btn-gold" onclick="saveEconomyAndCustomization()">حفظ إعدادات العملات</button>
-      </div>
 
-      <div class="card">
-        <h3 style="margin-top:0;">تخصيص الألوان وأيقونة التطبيق</h3>
-        <div class="grid-2">
-          <div>
-            <label style="font-size:12px;">لون رسائلي (الافتراضي أصفر)</label>
-            <input type="color" id="cfgMyMsgColor" value="#eab308" style="height:42px; padding:4px;" />
+        <div class="card">
+          <h3>🎨 الهوية وأيقونة التطبيق وألوان الرسائل</h3>
+          <label>كود SVG مخصص لأيقونة التطبيق (اختياري)</label>
+          <textarea id="setAppIconSvg" rows="3" placeholder='<svg viewBox="0 0 64 64">...</svg>'></textarea>
+          <div class="grid-2">
+            <div>
+              <label>لون فقاعة رسائلي</label>
+              <input type="color" id="setMyMsgColor" value="#eab308" />
+            </div>
+            <div>
+              <label>لون فقاعة رسائل الطرف الآخر</label>
+              <input type="color" id="setOtherMsgColor" value="#111318" />
+            </div>
           </div>
-          <div>
-            <label style="font-size:12px;">لون رسائل الطرف الآخر (الافتراضي أسود)</label>
-            <input type="color" id="cfgOtherMsgColor" value="#111318" style="height:42px; padding:4px;" />
-          </div>
+          <button class="btn btn-blue" style="width:100%;" onclick="saveEconomyAndSettings()">حفظ الهوية والألوان</button>
         </div>
-        <label style="font-size:12px;">SVG مخصص لأيقونة التطبيق (اختياري)</label>
-        <textarea id="cfgAppIconSvg" rows="2" placeholder="<svg>...</svg>"></textarea>
-        <button class="btn btn-blue" onclick="saveEconomyAndCustomization()">حفظ التخصيص</button>
       </div>
 
+      <!-- إدارة غرف المسابقات والألعاب -->
       <div class="card">
-        <h3 style="margin-top:0;">إدارة الرتب (15 رتبة) — تعديل النطاق والألوان</h3>
-        <div id="ranks15EditorList"></div>
-        <button class="btn btn-gold" style="margin-top:8px;" onclick="saveRanks15()">حفظ جميع الرتب الـ 15</button>
+        <h3>🎮 إدارة غرف المسابقات والألعاب</h3>
+        <div id="adminRoomsList">جاري تحميل الغرف...</div>
       </div>
-    </section>
+
+      <!-- الرسائل الرسمية من مشرف سؤال -->
+      <div class="card">
+        <h3>📢 إرسال رسالة رسمية من مشرف سؤال (الشارة الزرقاء ثمانية النجوم)</h3>
+        <input type="text" id="officialMsgText" placeholder="اكتب نص الرسالة الرسمية..." />
+        <input type="text" id="officialTargetUid" placeholder="UID مستخدم محدد (اتركه فارغاً للإرسال للجميع)" />
+        <button class="btn btn-gold" onclick="sendOfficialAdminMessage()">إرسال الرسالة الرسمية</button>
+        <div id="officialMessagesLog" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- تنبيهات الرقابة والغش والمخالفات -->
+      <div class="card">
+        <h3>🚨 تنبيهات الرقابة والغش والمخالفات</h3>
+        <div id="moderationAlertsBox">جاري تحميل التنبيهات...</div>
+      </div>
+
+      <!-- إدارة الفرق ونقاط الحروب -->
+      <div class="card">
+        <h3>🛡️ إدارة الفرق وحروب التصنيف</h3>
+        <div id="adminTeamsList">جاري تحميل الفرق...</div>
+      </div>
+
+      <!-- إدارة المستخدمين والرتب والعملات والهدايا والحظر -->
+      <div class="card">
+        <h3>👥 إدارة اللاعبين والرتب والعملات والهدايا</h3>
+        <input type="text" id="userSearchInput" placeholder="ابحث بالاسم أو ID أو UID..." oninput="renderAdminUsersList()" />
+        <div id="adminUsersList"></div>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -247,524 +187,330 @@
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection,
-      onSnapshot, query, orderBy, addDoc, serverTimestamp
+      onSnapshot, addDoc, query, orderBy, limit, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     import { firebaseConfig, ADMIN_UID, DEFAULT_GAME_ECONOMY } from "./config.js";
-
-    const GAME_INSTAGRAM_URL = "https://www.instagram.com/game.soal?lqvp=MWs5OTl3cGRnNGRkNA==";
-    const ONE_HOUR_MS = 60 * 60 * 1000;
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
-    const DEFAULT_RANKS_15 = [
-      { id: "bronze", name: "برونزي", minPoints: 0, maxPoints: 500, borderColor: "#b45309", nameColor: "#cd7f32" },
-      { id: "silver", name: "فضي", minPoints: 501, maxPoints: 1000, borderColor: "#cbd5e1", nameColor: "#e2e8f0" },
-      { id: "platinum", name: "بلاتيني", minPoints: 1001, maxPoints: 1500, borderColor: "#e5e4e2", nameColor: "#f8fafc" },
-      { id: "gold", name: "ذهبي", minPoints: 1501, maxPoints: 2000, borderColor: "#eab308", nameColor: "#facc15" },
-      { id: "warrior", name: "المحارب", minPoints: 2001, maxPoints: 2500, borderColor: "#15803d", nameColor: "#22c55e" },
-      { id: "fighter", name: "المقاتل", minPoints: 2501, maxPoints: 3000, borderColor: "#800020", nameColor: "#e11d48" },
-      { id: "veteran", name: "المخضرم", minPoints: 3001, maxPoints: 3500, borderColor: "#1d4ed8", nameColor: "#3b82f6" },
-      { id: "thunder", name: "الصاعقة", minPoints: 3501, maxPoints: 4000, borderColor: "#db2777", nameColor: "#f472b6" },
-      { id: "phoenix", name: "العنقاء", minPoints: 4001, maxPoints: 5000, borderColor: "#00ff7f", nameColor: "#67e8f9" },
-      { id: "solar", name: "شمسي", minPoints: 5001, maxPoints: 6000, borderColor: "#fef08a", nameColor: "#fde047" },
-      { id: "lunar", name: "قمري", minPoints: 6001, maxPoints: 7000, borderColor: "#2563eb", nameColor: "#dbeafe" },
-      { id: "genius", name: "عبقري", minPoints: 7001, maxPoints: 8000, borderColor: "#10b981", nameColor: "#fde047" },
-      { id: "supreme", name: "خارق", minPoints: 8001, maxPoints: 9000, borderColor: "#76b09b", nameColor: "#a7f3d0" },
-      { id: "hero", name: "البطل", minPoints: 9001, maxPoints: 10000, borderColor: "#007fff", nameColor: "#38bdf8" },
-      { id: "invincible", name: "لا يقهر", minPoints: 10001, maxPoints: null, borderColor: "#9ca3af", nameColor: "#c084fc" }
-    ];
-
     let allUsers = [];
-    let allDeletedAccounts = [];
-    let currentRanks = [...DEFAULT_RANKS_15];
-    let adminAvatarUrl = "";
-    let streamsStarted = false;
 
-    function getDocUserId(u) {
-      return u?.uid || u?.id || "";
-    }
-
-    function showAdminError(prefix, err) {
-      console.error(prefix, err);
-      const code = err?.code ? ` [${err.code}]` : "";
-      const msg = err?.message || err || "حدث خطأ غير معروف";
-      alert(`${prefix}${code}: ${msg}`);
-    }
-
-    function renderAdminHeaderAvatar() {
-      const box = document.getElementById("adminHeaderAvatarBox");
-      if (!box) return;
-      if (adminAvatarUrl) {
-        box.innerHTML = `<img src="${adminAvatarUrl}" alt="صورة المشرف" />`;
-      } else {
-        box.innerHTML = `🛡️`;
-      }
-    }
-
-    window.triggerAdminAvatarPicker = function() {
-      document.getElementById("adminAvatarFileInput").click();
+    const GAME_LABELS = {
+      challenge_board: "🧩 لوحة التحدي",
+      imposter: "🕵️ امبوستر",
+      trix_complex: "♠️ تركس كومبلكس",
+      tarneeb: "🃏 طرنيب",
+      mafia: "🎭 مافيا",
+      ludo: "🎲 لودو",
+      connect4: "🔴 أربعة على التوالي",
+      last_card: "🎴 آخر ورقة",
+      uno: "🃏 أونو السريعة"
     };
 
-    window.handleAdminAvatarUpload = async function(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = async () => {
-          try {
-            const canvas = document.createElement("canvas");
-            const maxDim = 240;
-            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-            adminAvatarUrl = dataUrl;
-            renderAdminHeaderAvatar();
-            await setDoc(doc(db, "settings", "global"), { adminAvatarUrl: dataUrl }, { merge: true });
-            if (auth.currentUser) {
-              await setDoc(doc(db, "users", auth.currentUser.uid), { photoDataUrl: dataUrl }, { merge: true }).catch(() => {});
-            }
-            alert("تم تحديث صورة المشرف بنجاح.");
-          } catch (err) {
-            showAdminError("تعذر حفظ صورة المشرف", err);
-          } finally {
-            e.target.value = "";
-          }
-        };
-        img.onerror = () => alert("تعذر قراءة الصورة المختارة.");
-        img.src = reader.result;
-      };
-      reader.onerror = () => alert("تعذر تحميل الملف.");
-      reader.readAsDataURL(file);
-    };
+    const BOT_COLORS = ["red", "green", "yellow", "blue", "purple"];
 
-    window.adminGoogleLogin = async function() {
-      document.getElementById("adminLoginErr").textContent = "";
+    function getRoomSeatLimit(room) {
+      if (Array.isArray(room.seats) && room.seats.length > 0) return room.seats.length;
+      if (room.gameType === "connect4") return 2;
+      if (room.gameType === "imposter") return 5;
+      return 4;
+    }
+
+    window.loginAdmin = async () => {
       try {
-        const res = await signInWithPopup(auth, provider);
-        if (res.user.uid !== ADMIN_UID) {
-          await signOut(auth);
-          document.getElementById("adminLoginErr").textContent = "هذا الحساب غير مخوّل لدخول لوحة المشرف.";
-        }
-      } catch (err) {
-        document.getElementById("adminLoginErr").textContent = err?.message || "فشل تسجيل الدخول.";
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        alert(e.message);
       }
     };
 
-    window.adminSignOut = async function() {
-      try {
-        await signOut(auth);
-      } catch (err) {
-        showAdminError("تعذر تسجيل الخروج", err);
-      }
+    window.logoutAdmin = async () => {
+      await signOut(auth);
     };
 
     onAuthStateChanged(auth, (user) => {
-      if (user && user.uid === ADMIN_UID) {
-        document.getElementById("adminLoginBox").classList.add("hidden");
-        document.getElementById("adminDashboard").classList.remove("hidden");
-        document.getElementById("adminIdentityText").textContent = `${user.email || user.uid} • اضغط لتغيير الصورة`;
-        if (!streamsStarted) {
-          streamsStarted = true;
-          startAdminStreams();
-        }
-      } else {
-        document.getElementById("adminLoginBox").classList.remove("hidden");
-        document.getElementById("adminDashboard").classList.add("hidden");
+      const isAdmin = Boolean(user && user.uid === ADMIN_UID);
+      document.getElementById("adminLoginBtn").classList.toggle("hidden", Boolean(user));
+      document.getElementById("adminLogoutBtn").classList.toggle("hidden", !user);
+      document.getElementById("adminBody").classList.toggle("hidden", !isAdmin);
+
+      if (!user) {
+        document.getElementById("adminStatusLine").textContent = "يرجى تسجيل الدخول بحساب المشرف.";
+        return;
       }
+      if (!isAdmin) {
+        document.getElementById("adminStatusLine").textContent = `هذا الحساب (${user.uid}) ليس حساب المشرف المعتمد.`;
+        return;
+      }
+
+      document.getElementById("adminStatusLine").textContent = `مرحباً بالمشرف • UID: ${user.uid}`;
+      startAdminListeners();
     });
 
-    window.switchAdminTab = function(tab) {
-      document.querySelectorAll(".admin-tab").forEach(s => s.classList.add("hidden"));
-      document.getElementById(`atab-${tab}`).classList.remove("hidden");
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.atab === tab));
-    };
-
-    function startAdminStreams() {
+    function startAdminListeners() {
       onSnapshot(doc(db, "settings", "global"), (snap) => {
-        const d = snap.exists() ? snap.data() : {};
-        document.getElementById("cfgEntryFee").value = d.entryFee ?? DEFAULT_GAME_ECONOMY.entryFee;
-        document.getElementById("cfgWinPrize").value = d.winPrize ?? DEFAULT_GAME_ECONOMY.winPrize;
-        document.getElementById("cfgQuestionReward").value = d.questionReward ?? DEFAULT_GAME_ECONOMY.questionReward;
-        document.getElementById("cfgQuizWinBonus").value = d.quizWinBonus ?? DEFAULT_GAME_ECONOMY.quizWinBonus;
-        document.getElementById("cfgMyMsgColor").value = d.myMsgColor || "#eab308";
-        document.getElementById("cfgOtherMsgColor").value = d.otherMsgColor || "#111318";
-        document.getElementById("cfgAppIconSvg").value = d.appIconSvg || "";
-        adminAvatarUrl = d.adminAvatarUrl || "";
-        renderAdminHeaderAvatar();
+        if (!snap.exists()) return;
+        const d = snap.data();
+        document.getElementById("setEntryFee").value = d.entryFee ?? DEFAULT_GAME_ECONOMY.entryFee ?? 50;
+        document.getElementById("setWinPrize").value = d.winPrize ?? DEFAULT_GAME_ECONOMY.winPrize ?? 100;
+        document.getElementById("setQuestionReward").value = d.questionReward ?? DEFAULT_GAME_ECONOMY.questionReward ?? 5;
+        document.getElementById("setQuizWinBonus").value = d.quizWinBonus ?? DEFAULT_GAME_ECONOMY.quizWinBonus ?? 15;
+        document.getElementById("setAppIconSvg").value = d.appIconSvg || "";
+        document.getElementById("setMyMsgColor").value = d.myMsgColor || "#eab308";
+        document.getElementById("setOtherMsgColor").value = d.otherMsgColor || "#111318";
+      });
 
-        currentRanks = Array.isArray(d.ranks) && d.ranks.length ? d.ranks : [...DEFAULT_RANKS_15];
-        renderRanks15Editor();
-      }, (err) => {
-        console.error("settings stream error:", err);
+      onSnapshot(query(collection(db, "rooms"), limit(40)), (snap) => {
+        const rooms = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const box = document.getElementById("adminRoomsList");
+        if (!rooms.length) {
+          box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد غرف مسابقات أو ألعاب حالياً.</div>`;
+          return;
+        }
+        box.innerHTML = rooms.map(r => {
+          const maxSeats = getRoomSeatLimit(r);
+          const activeSeats = (r.seats || []).slice(0, maxSeats).filter(s => s && s.uid).length;
+          return `
+            <div class="user-row">
+              <div>
+                <strong>${GAME_LABELS[r.gameType] || r.gameType}</strong>
+                <span class="badge">${r.status === "active" ? "نشطة" : "منتهية"}</span>
+                <span class="badge">${activeSeats}/${maxSeats} مقاعد</span>
+                <div style="font-size:11px; color:var(--muted); margin-top:3px;">رمز الغرفة: ${r.id} • الدخول: ${r.entryFee ?? 50} • الجائزة: ${r.winPrize ?? 100}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${r.status === "active" ? `<button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="fillAdminRoomBots('${r.id}')">إضافة بوتات</button>` : ""}
+                ${r.status === "active" ? `<button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="finishAdminRoom('${r.id}')">إنهاء</button>` : ""}
+                <button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminRoom('${r.id}')">حذف</button>
+              </div>
+            </div>
+          `;
+        }).join("");
       });
 
       onSnapshot(collection(db, "users"), (snap) => {
-        allUsers = snap.docs.map(d => {
-          const data = d.data();
-          return { id: d.id, uid: data.uid || d.id, ...data };
-        });
-        renderUsersAdminList();
-        renderBroadcastTargets();
-      }, (err) => {
-        console.error("users stream error:", err);
+        allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+        renderAdminUsersList();
       });
 
-      onSnapshot(collection(db, "deleted_accounts"), (snap) => {
-        allDeletedAccounts = snap.docs.map(d => {
-          const data = d.data();
-          return { id: d.id, uid: data.uid || d.id, ...data };
-        });
-        renderDeletedAccountsList();
-      }, (err) => {
-        console.error("deleted_accounts stream error:", err);
+      onSnapshot(collection(db, "teams"), (snap) => {
+        const teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const box = document.getElementById("adminTeamsList");
+        if (!teams.length) {
+          box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد فرق مسجلة حالياً.</div>`;
+          return;
+        }
+        box.innerHTML = teams.map(t => {
+          const warPts = Number(t.warPoints ?? ((t.members || []).length * 140 + 100));
+          return `
+            <div class="user-row">
+              <div>
+                <strong>${t.icon || "🛡️"} ${t.name}</strong> <span class="badge">${(t.members || []).length} أعضاء</span>
+                <div style="font-size:12px; color:var(--muted); margin-top:3px;">نقاط الحروب: <strong>${warPts}</strong></div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustTeamWarPoints('${t.id}', ${warPts})">تعديل نقاط الحرب</button>
+                <button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminTeam('${t.id}')">حذف الفريق</button>
+              </div>
+            </div>
+          `;
+        }).join("");
       });
 
-      onSnapshot(query(collection(db, "moderation_alerts"), orderBy("createdAt", "desc")), (snap) => {
-        const box = document.getElementById("moderationAlertsList");
+      onSnapshot(query(collection(db, "moderation_alerts"), orderBy("createdAt", "desc"), limit(50)), (snap) => {
+        const box = document.getElementById("moderationAlertsBox");
         if (snap.empty) {
-          box.innerHTML = `<div style="color:#9ca3af; font-size:12px;">لا توجد تنبيهات حالياً.</div>`;
+          box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد تنبيهات رقابة أو غش حالياً.</div>`;
           return;
         }
         box.innerHTML = snap.docs.map(d => {
-          const a = d.data();
-          const targetUid = a.userId || a.uid || "";
-          const isCheat = a.alertType === "cheat_alert";
-          return `<div class="alert-card">
-            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-              <strong>${a.username || "مستخدم"} (ID: ${a.userId8 || "-"})</strong>
-              <span style="font-size:11px; color:#fca5a5;">${isCheat ? (a.cheatMethod || "تنبيه غش") : (a.contextType || "")}</span>
+          const a = { id: d.id, ...d.data() };
+          return `
+            <div class="alert-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div><strong>${a.username || "مستخدم"}</strong> <span class="badge">ID: ${a.userId8 || "-"}</span></div>
+                <button class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="dismissAlert('${a.id}')">تجاهل</button>
+              </div>
+              <div style="font-size:12px; color:#fca5a5; margin-top:6px;">${a.cheatMethod || a.contextType || "مخالفة"} — ${a.targetLabel || ""}</div>
+              <div style="font-size:13px; margin-top:4px;">${a.originalText || ""}</div>
+              <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+                <button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="suspendUser('${a.userId}', '${a.email || ""}', 'مخالفة قوانين التطبيق')">تعطيل الحساب</button>
+                <button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="banEmailPermanently('${a.email || ""}', 'حظر دائم من الإدارة')">حظر البريد</button>
+              </div>
             </div>
-            <div style="margin-top:6px; font-size:13px;"><strong>النص / الحالة:</strong> ${a.originalText || ""}</div>
-            <div style="margin-top:4px; font-size:13px; color:#fde68a;"><strong>الترجمة / التوضيح بالعربية:</strong> ${a.arabicTranslation || ""}</div>
-            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-red" onclick="suspendUserTemporarily('${targetUid}')">تعطيل مؤقت بالسبب</button>
-              <button class="btn btn-red" onclick="deleteUserWithReason('${targetUid}')">حذف الحساب بالسبب</button>
-              <button class="btn btn-dark" onclick="deleteAlertDoc('${d.id}')">تجاهل</button>
-            </div>
-          </div>`;
+          `;
         }).join("");
-      }, (err) => {
-        console.error("moderation_alerts stream error:", err);
+      });
+
+      onSnapshot(query(collection(db, "admin_messages"), orderBy("createdAt", "desc"), limit(20)), (snap) => {
+        document.getElementById("officialMessagesLog").innerHTML = snap.docs.map(d => {
+          const m = d.data();
+          return `<div class="user-row"><span>${m.text}</span><span class="badge">${m.targetUid ? "خاص: " + m.targetUid : "للجميع"}</span></div>`;
+        }).join("");
       });
     }
 
-    window.renderUsersAdminList = function() {
-      const qVal = (document.getElementById("adminUserSearch").value || "").trim().toLowerCase();
-      const filtered = allUsers.filter(u =>
-        !qVal ||
-        (u.username || "").toLowerCase().includes(qVal) ||
-        (u.email || "").toLowerCase().includes(qVal) ||
-        String(u.id8 || "").includes(qVal)
-      );
+    window.saveEconomyAndSettings = async () => {
+      await setDoc(doc(db, "settings", "global"), {
+        entryFee: Number(document.getElementById("setEntryFee").value || 50),
+        winPrize: Number(document.getElementById("setWinPrize").value || 100),
+        questionReward: Number(document.getElementById("setQuestionReward").value || 5),
+        quizWinBonus: Number(document.getElementById("setQuizWinBonus").value || 15),
+        appIconSvg: document.getElementById("setAppIconSvg").value.trim(),
+        myMsgColor: document.getElementById("setMyMsgColor").value,
+        otherMsgColor: document.getElementById("setOtherMsgColor").value
+      }, { merge: true });
+      alert("تم حفظ الإعدادات بنجاح.");
+    };
 
-      document.getElementById("usersAdminList").innerHTML = filtered.map(u => {
-        const uid = getDocUserId(u);
-        const isSuspended = u.accountStatus === "suspended";
-        const statusBadge = isSuspended
-          ? `<span style="color:#fca5a5; font-size:11px; font-weight:800;"> • معطّل مؤقتاً (${u.suspensionReason || ""})</span>`
-          : "";
+    window.fillAdminRoomBots = async (roomId) => {
+      const rSnap = await getDoc(doc(db, "rooms", roomId));
+      if (!rSnap.exists()) return;
+      const room = rSnap.data();
+      const maxSeats = getRoomSeatLimit(room);
+      const seats = [...(room.seats || [])];
+      for (let i = 0; i < maxSeats; i++) {
+        if (!seats[i]?.uid) {
+          seats[i] = {
+            ...(seats[i] || {}),
+            seatIndex: i,
+            uid: `bot_${i}`,
+            username: `بوت ${i + 1}`,
+            isBot: true,
+            leftAfterPay: false,
+            idleTurns: 0,
+            color: seats[i]?.color || BOT_COLORS[i % BOT_COLORS.length],
+            ludoPos: seats[i]?.ludoPos || 0,
+            unoHand: seats[i]?.unoHand || []
+          };
+        }
+      }
+      await updateDoc(doc(db, "rooms", roomId), { seats, turnStartedAtMs: Date.now() });
+    };
 
-        return `<div class="row-item">
+    window.finishAdminRoom = async (roomId) => {
+      await updateDoc(doc(db, "rooms", roomId), { status: "finished" });
+    };
+
+    window.deleteAdminRoom = async (roomId) => {
+      if (!confirm("هل أنت متأكد من حذف هذه الغرفة؟")) return;
+      await deleteDoc(doc(db, "rooms", roomId));
+    };
+
+    window.sendOfficialAdminMessage = async () => {
+      const text = document.getElementById("officialMsgText").value.trim();
+      const targetUid = document.getElementById("officialTargetUid").value.trim() || null;
+      if (!text) return alert("اكتب نص الرسالة أولاً.");
+      await addDoc(collection(db, "admin_messages"), {
+        text,
+        targetUid,
+        senderUid: ADMIN_UID,
+        createdAt: serverTimestamp()
+      });
+      document.getElementById("officialMsgText").value = "";
+      document.getElementById("officialTargetUid").value = "";
+      alert("تم إرسال الرسالة الرسمية.");
+    };
+
+    window.dismissAlert = async (id) => {
+      await deleteDoc(doc(db, "moderation_alerts", id));
+    };
+
+    window.adjustTeamWarPoints = async (teamId, currentWarPts) => {
+      const input = prompt("أدخل نقاط الحروب الجديدة للفريق:", String(currentWarPts));
+      if (input === null) return;
+      const val = Number(input);
+      if (Number.isNaN(val)) return;
+      await updateDoc(doc(db, "teams", teamId), { warPoints: Math.max(0, val) });
+    };
+
+    window.deleteAdminTeam = async (teamId) => {
+      if (!confirm("هل أنت متأكد من حذف هذا الفريق؟")) return;
+      await deleteDoc(doc(db, "teams", teamId));
+    };
+
+    window.renderAdminUsersList = () => {
+      const qVal = (document.getElementById("userSearchInput").value || "").trim().toLowerCase();
+      const list = allUsers.filter(u => !qVal || (u.username || "").toLowerCase().includes(qVal) || String(u.id8 || "").includes(qVal) || (u.uid || "").toLowerCase().includes(qVal));
+      document.getElementById("adminUsersList").innerHTML = list.slice(0, 40).map(u => `
+        <div class="user-row">
           <div>
-            <div>
-              <strong>${u.username || "بدون اسم"}</strong> (ID: ${u.id8 || "-"})
-              ${u.verified ? "✔️" : ""} ${u.bluePin ? "📌" : ""}${statusBadge}
+            <strong>${u.username || "بدون اسم"}</strong> <span class="badge">ID: ${u.id8 || "-"}</span>
+            <div style="font-size:12px; color:var(--muted); margin-top:3px;">
+              العملات: <strong>${u.coins ?? 0}</strong> • التصنيف: <strong>${u.rankedPoints ?? 0}</strong> • حب: <strong>${u.lovePoints ?? 0}</strong> • كرم: <strong>${u.generosityCoins ?? 0}</strong> • الحالة: <strong>${u.accountStatus || "active"}</strong>
             </div>
-            <div style="font-size:11px; color:#9ca3af;">${u.email || ""} • عملات: <strong>${u.coins ?? 0}</strong> • نقاط: <strong>${u.rankedPoints ?? 0}</strong></div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-green" onclick="adjustCoins('${uid}', 100)">+100</button>
-            <button class="btn btn-gold" onclick="adjustCoins('${uid}', -50)">-50</button>
-            <button class="btn btn-blue" onclick="toggleBadge('${uid}', 'verified', ${Boolean(u.verified)})">توثيق ✔️</button>
-            <button class="btn btn-blue" onclick="toggleBadge('${uid}', 'bluePin', ${Boolean(u.bluePin)})">بن 📌</button>
-            ${isSuspended
-              ? `<button class="btn btn-green" onclick="reactivateSuspendedUser('${uid}')">فك التعطيل</button>`
-              : `<button class="btn btn-red" onclick="suspendUserTemporarily('${uid}')">تعطيل مؤقت</button>`}
-            <button class="btn btn-red" onclick="deleteUserWithReason('${uid}')">حذف</button>
-          </div>
-        </div>`;
-      }).join("");
-    };
-
-    window.renderDeletedAccountsList = function() {
-      const box = document.getElementById("deletedAccountsList");
-      if (!allDeletedAccounts.length) {
-        box.innerHTML = `<div style="color:#9ca3af; font-size:12px;">لا توجد حسابات محذوفة حالياً.</div>`;
-        return;
-      }
-      box.innerHTML = allDeletedAccounts.map(d => {
-        const delId = getDocUserId(d);
-        return `
-          <div class="row-item">
-            <div>
-              <div><strong>${d.username || "مستخدم"}</strong> (ID: ${d.id8 || "-"})</div>
-              <div style="font-size:11px; color:#9ca3af;">${d.email || ""} • سبب الحذف: <span style="color:#fca5a5;">${d.deleteReason || "غير محدد"}</span></div>
-            </div>
-            <button class="btn btn-green" onclick="restoreDeletedAccount('${delId}')">إعادة الحساب</button>
-          </div>
-        `;
-      }).join("");
-    };
-
-    window.adjustCoins = async function(uid, delta) {
-      if (!uid) return alert("معرّف المستخدم غير متوفر.");
-      try {
-        const uRef = doc(db, "users", uid);
-        const snap = await getDoc(uRef);
-        const currentCoins = snap.exists()
-          ? Number(snap.data()?.coins ?? 0)
-          : Number(allUsers.find(u => getDocUserId(u) === uid)?.coins ?? 0);
-        const nextCoins = Math.max(0, currentCoins + delta);
-        await setDoc(uRef, { coins: nextCoins }, { merge: true });
-        alert(`تم تحديث الرصيد إلى ${nextCoins} عملة.`);
-      } catch (err) {
-        showAdminError("لم يتم تعديل العملات", err);
-      }
-    };
-
-    window.toggleBadge = async function(uid, field, currentVal) {
-      if (!uid) return alert("معرّف المستخدم غير متوفر.");
-      try {
-        await setDoc(doc(db, "users", uid), { [field]: !currentVal }, { merge: true });
-        alert("تم تحديث الشارة بنجاح.");
-      } catch (err) {
-        showAdminError("لم يتم تحديث الشارة", err);
-      }
-    };
-
-    window.suspendUserTemporarily = async function(uid) {
-      if (!uid) return alert("معرّف المستخدم غير متوفر.");
-      const target = allUsers.find(u => getDocUserId(u) === uid);
-      const reason = prompt("اكتب سبب تعطيل الحساب مؤقتاً (مثل: غش، ألفاظ نابية):");
-      if (!reason || !reason.trim()) return alert("يجب تحديد سبب التعطيل أولاً.");
-
-      const cleanReason = reason.trim();
-      const nowMs = Date.now();
-
-      try {
-        await setDoc(doc(db, "users", uid), {
-          accountStatus: "suspended",
-          suspensionReason: cleanReason,
-          suspendedAtMs: nowMs
-        }, { merge: true });
-
-        if (target?.email) {
-          await setDoc(doc(db, "account_restrictions", target.email.toLowerCase()), {
-            email: target.email.toLowerCase(),
-            actionType: "suspended",
-            reason: cleanReason,
-            actionAtMs: nowMs,
-            createdAt: serverTimestamp()
-          }, { merge: true });
-        }
-        alert("تم تعطيل الحساب مؤقتاً.");
-      } catch (err) {
-        showAdminError("لم يتم تعطيل الحساب", err);
-      }
-    };
-
-    window.reactivateSuspendedUser = async function(uid) {
-      if (!uid) return alert("معرّف المستخدم غير متوفر.");
-      const target = allUsers.find(u => getDocUserId(u) === uid);
-      try {
-        await setDoc(doc(db, "users", uid), {
-          accountStatus: "active",
-          suspensionReason: "",
-          suspendedAtMs: null
-        }, { merge: true });
-        if (target?.email) {
-          await deleteDoc(doc(db, "account_restrictions", target.email.toLowerCase())).catch(() => {});
-        }
-        alert("تم فك التعطيل عن الحساب.");
-      } catch (err) {
-        showAdminError("لم يتم فك التعطيل", err);
-      }
-    };
-
-    window.deleteUserWithReason = async function(uid) {
-      if (!uid) return alert("معرّف المستخدم غير متوفر.");
-      const target = allUsers.find(u => getDocUserId(u) === uid);
-      const reason = prompt("اكتب سبب حذف الحساب:");
-      if (!reason || !reason.trim()) return alert("يجب تحديد سبب الحذف أولاً.");
-
-      const cleanReason = reason.trim();
-      const nowMs = Date.now();
-      const emailLower = (target?.email || "").toLowerCase();
-
-      try {
-        await setDoc(doc(db, "deleted_accounts", uid), {
-          uid,
-          email: emailLower,
-          id8: target?.id8 || "",
-          username: target?.username || "مستخدم",
-          usernameLower: (target?.username || "").toLowerCase(),
-          countryCode: target?.countryCode || "SY",
-          bio: target?.bio || "",
-          photoDataUrl: target?.photoDataUrl || "",
-          coins: Number(target?.coins ?? 0),
-          rankedPoints: Number(target?.rankedPoints ?? 0),
-          friends: target?.friends || [],
-          verified: Boolean(target?.verified),
-          bluePin: Boolean(target?.bluePin),
-          instagramRewardClaimed: Boolean(target?.instagramRewardClaimed),
-          deleteReason: cleanReason,
-          deletedAtMs: nowMs,
-          createdAt: serverTimestamp()
-        }, { merge: true });
-
-        if (emailLower) {
-          await setDoc(doc(db, "account_restrictions", emailLower), {
-            email: emailLower,
-            actionType: "deleted",
-            reason: cleanReason,
-            actionAtMs: nowMs,
-            createdAt: serverTimestamp()
-          }, { merge: true });
-        }
-
-        await deleteDoc(doc(db, "users", uid));
-        alert("تم حذف الحساب وحفظ السبب.");
-      } catch (err) {
-        showAdminError("لم يتم حذف الحساب", err);
-      }
-    };
-
-    window.restoreDeletedAccount = async function(deletedUid) {
-      if (!deletedUid) return alert("معرّف الحساب المحذوف غير متوفر.");
-      try {
-        const delSnap = await getDoc(doc(db, "deleted_accounts", deletedUid));
-        if (!delSnap.exists()) return alert("لم يتم العثور على سجل الحساب المحذوف.");
-
-        const d = delSnap.data();
-        await setDoc(doc(db, "users", deletedUid), {
-          uid: deletedUid,
-          email: d.email || "",
-          id8: d.id8 || "",
-          username: d.username || "مستخدم",
-          usernameLower: d.usernameLower || (d.username || "مستخدم").toLowerCase(),
-          countryCode: d.countryCode || "SY",
-          bio: d.bio || "",
-          photoDataUrl: d.photoDataUrl || "",
-          coins: Number(d.coins ?? 0),
-          rankedPoints: Number(d.rankedPoints ?? 0),
-          friends: d.friends || [],
-          verified: Boolean(d.verified),
-          bluePin: Boolean(d.bluePin),
-          instagramRewardClaimed: Boolean(d.instagramRewardClaimed),
-          accountStatus: "active",
-          suspensionReason: "",
-          suspendedAtMs: null,
-          restoredAt: serverTimestamp()
-        }, { merge: true });
-
-        if (d.email) {
-          await deleteDoc(doc(db, "account_restrictions", d.email.toLowerCase())).catch(() => {});
-        }
-
-        await deleteDoc(doc(db, "deleted_accounts", deletedUid));
-        alert(`تمت إعادة حساب ${d.username || deletedUid} بنجاح.`);
-      } catch (err) {
-        showAdminError("لم يتم إعادة الحساب", err);
-      }
-    };
-
-    window.deleteAlertDoc = async function(id) {
-      if (!id) return;
-      try {
-        await deleteDoc(doc(db, "moderation_alerts", id));
-      } catch (err) {
-        showAdminError("لم يتم حذف التنبيه", err);
-      }
-    };
-
-    function renderBroadcastTargets() {
-      const sel = document.getElementById("broadcastTargetSelect");
-      if (!sel) return;
-      sel.innerHTML = `<option value="ALL">جميع اللاعبين</option>` +
-        allUsers.map(u => {
-          const uid = getDocUserId(u);
-          return `<option value="${uid}">${u.username || "مستخدم"} (ID: ${u.id8 || "-"})</option>`;
-        }).join("");
-    }
-
-    window.sendOfficialAdminMessage = async function() {
-      const targetVal = document.getElementById("broadcastTargetSelect").value;
-      const text = document.getElementById("broadcastTextInput").value.trim();
-      const statusEl = document.getElementById("broadcastStatus");
-      statusEl.textContent = "";
-      if (!text) return alert("يرجى كتابة نص الرسالة أولاً.");
-
-      try {
-        await addDoc(collection(db, "admin_messages"), {
-          senderName: "مشرف سؤال",
-          officialBadge: "eight_star_blue",
-          readOnly: true,
-          targetUid: targetVal === "ALL" ? null : targetVal,
-          text,
-          createdAt: serverTimestamp()
-        });
-
-        document.getElementById("broadcastTextInput").value = "";
-        statusEl.textContent = "تم إرسال الرسالة الرسمية بنجاح.";
-      } catch (err) {
-        showAdminError("لم يتم إرسال الرسالة الرسمية", err);
-      }
-    };
-
-    window.saveEconomyAndCustomization = async function() {
-      try {
-        await setDoc(doc(db, "settings", "global"), {
-          entryFee: Number(document.getElementById("cfgEntryFee").value || 50),
-          winPrize: Number(document.getElementById("cfgWinPrize").value || 100),
-          questionReward: Number(document.getElementById("cfgQuestionReward").value || 5),
-          quizWinBonus: Number(document.getElementById("cfgQuizWinBonus").value || 15),
-          myMsgColor: document.getElementById("cfgMyMsgColor").value,
-          otherMsgColor: document.getElementById("cfgOtherMsgColor").value,
-          appIconSvg: document.getElementById("cfgAppIconSvg").value.trim(),
-          instagramUrl: GAME_INSTAGRAM_URL,
-          cooldownMs: ONE_HOUR_MS
-        }, { merge: true });
-        alert("تم حفظ الإعدادات والتخصيص.");
-      } catch (err) {
-        showAdminError("لم يتم حفظ الإعدادات والتخصيص", err);
-      }
-    };
-
-    function renderRanks15Editor() {
-      document.getElementById("ranks15EditorList").innerHTML = currentRanks.map((r, i) => `
-        <div class="row-item">
-          <strong>${i + 1}. ${r.name}</strong>
-          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <input type="number" id="rMin_${i}" value="${r.minPoints ?? 0}" style="width:86px; margin:0;" />
-            <input type="number" id="rMax_${i}" value="${r.maxPoints ?? ""}" placeholder="∞" style="width:86px; margin:0;" />
-            <input type="color" id="rBorder_${i}" value="${r.borderColor || "#888888"}" title="لون الإطار" style="width:44px; height:34px; padding:2px; margin:0;" />
-            <input type="color" id="rNameCol_${i}" value="${r.nameColor || "#ffffff"}" title="لون الاسم" style="width:44px; height:34px; padding:2px; margin:0;" />
+            <button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustCoins('${u.uid}', ${u.coins ?? 0})">+/- عملات</button>
+            <button class="btn btn-blue" style="padding:5px 9px; font-size:11px;" onclick="adjustPoints('${u.uid}', ${u.rankedPoints ?? 0})">+/- نقاط</button>
+            <button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="adjustGiftsStats('${u.uid}', ${u.lovePoints ?? 0}, ${u.generosityCoins ?? 0})">الهدايا</button>
+            <button class="btn btn-success" style="padding:5px 9px; font-size:11px;" onclick="toggleVerify('${u.uid}', ${Boolean(u.verified)})">${u.verified ? "إلغاء توثيق" : "توثيق ✓"}</button>
+            <button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="suspendUser('${u.uid}', '${u.email || ""}', 'تعطيل بواسطة المشرف')">تعطيل</button>
           </div>
         </div>
-      `).join("");
-    }
+      `).join("") || `<div style="color:var(--muted); font-size:13px;">لا يوجد مستخدمون مطابقون.</div>`;
+    };
 
-    window.saveRanks15 = async function() {
-      try {
-        const updated = currentRanks.map((r, i) => ({
-          ...r,
-          minPoints: Number(document.getElementById(`rMin_${i}`).value || 0),
-          maxPoints: document.getElementById(`rMax_${i}`).value === "" ? null : Number(document.getElementById(`rMax_${i}`).value),
-          borderColor: document.getElementById(`rBorder_${i}`).value,
-          nameColor: document.getElementById(`rNameCol_${i}`).value
-        }));
-        await setDoc(doc(db, "settings", "global"), { ranks: updated }, { merge: true });
-        alert("تم حفظ الرتب الـ 15 بنجاح.");
-      } catch (err) {
-        showAdminError("لم يتم حفظ الرتب الـ 15", err);
+    window.adjustCoins = async (uid, currentCoins) => {
+      const input = prompt("أدخل الرصيد الجديد للعملات:", String(currentCoins));
+      if (input === null) return;
+      const val = Number(input);
+      if (Number.isNaN(val)) return;
+      await updateDoc(doc(db, "users", uid), { coins: Math.max(0, val) });
+    };
+
+    window.adjustPoints = async (uid, currentPts) => {
+      const input = prompt("أدخل نقاط التصنيف الجديدة:", String(currentPts));
+      if (input === null) return;
+      const val = Number(input);
+      if (Number.isNaN(val)) return;
+      await updateDoc(doc(db, "users", uid), { rankedPoints: Math.max(0, val) });
+    };
+
+    window.adjustGiftsStats = async (uid, curLove, curGen) => {
+      const loveInput = prompt("نقاط الأكثر حباً:", String(curLove));
+      if (loveInput === null) return;
+      const genInput = prompt("عملات الأكثر كرماً:", String(curGen));
+      if (genInput === null) return;
+      const lovePoints = Number(loveInput);
+      const generosityCoins = Number(genInput);
+      if (Number.isNaN(lovePoints) || Number.isNaN(generosityCoins)) return;
+      await updateDoc(doc(db, "users", uid), {
+        lovePoints: Math.max(0, lovePoints),
+        generosityCoins: Math.max(0, generosityCoins)
+      });
+    };
+
+    window.toggleVerify = async (uid, currentVerified) => {
+      await updateDoc(doc(db, "users", uid), { verified: !currentVerified });
+    };
+
+    window.suspendUser = async (uid, email, reason) => {
+      if (!uid) return;
+      await updateDoc(doc(db, "users", uid), { accountStatus: "suspended", suspensionReason: reason });
+      if (email) {
+        await setDoc(doc(db, "account_restrictions", email.toLowerCase()), {
+          email: email.toLowerCase(),
+          actionType: "suspended",
+          reason,
+          actionAtMs: Date.now()
+        }, { merge: true });
       }
+      alert("تم تعطيل الحساب.");
+    };
+
+    window.banEmailPermanently = async (email, reason) => {
+      if (!email) return alert("لا يوجد بريد إلكتروني مسجل لهذا الحساب.");
+      await setDoc(doc(db, "banned_emails", email.toLowerCase()), {
+        email: email.toLowerCase(),
+        reason,
+        bannedAt: serverTimestamp()
+      });
+      alert(`تم حظر البريد الإلكتروني: ${email}`);
     };
   </script>
 </body>
