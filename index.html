@@ -290,7 +290,9 @@
 
     function showAdminError(prefix, err) {
       console.error(prefix, err);
-      alert(`${prefix}: ${err?.message || err || "حدث خطأ غير معروف"}`);
+      const code = err?.code ? ` [${err.code}]` : "";
+      const msg = err?.message || err || "حدث خطأ غير معروف";
+      alert(`${prefix}${code}: ${msg}`);
     }
 
     function renderAdminHeaderAvatar() {
@@ -513,21 +515,27 @@
 
     window.adjustCoins = async function(uid, delta) {
       if (!uid) return alert("معرّف المستخدم غير متوفر.");
-      const target = allUsers.find(u => getDocUserId(u) === uid);
-      const nextCoins = Math.max(0, Number(target?.coins ?? 0) + delta);
       try {
-        await updateDoc(doc(db, "users", uid), { coins: nextCoins });
+        const uRef = doc(db, "users", uid);
+        const snap = await getDoc(uRef);
+        const currentCoins = snap.exists()
+          ? Number(snap.data()?.coins ?? 0)
+          : Number(allUsers.find(u => getDocUserId(u) === uid)?.coins ?? 0);
+        const nextCoins = Math.max(0, currentCoins + delta);
+        await setDoc(uRef, { coins: nextCoins }, { merge: true });
+        alert(`تم تحديث الرصيد إلى ${nextCoins} عملة.`);
       } catch (err) {
-        showAdminError("تعذر تعديل العملات", err);
+        showAdminError("لم يتم تعديل العملات", err);
       }
     };
 
     window.toggleBadge = async function(uid, field, currentVal) {
       if (!uid) return alert("معرّف المستخدم غير متوفر.");
       try {
-        await updateDoc(doc(db, "users", uid), { [field]: !currentVal });
+        await setDoc(doc(db, "users", uid), { [field]: !currentVal }, { merge: true });
+        alert("تم تحديث الشارة بنجاح.");
       } catch (err) {
-        showAdminError("تعذر تحديث الشارة", err);
+        showAdminError("لم يتم تحديث الشارة", err);
       }
     };
 
@@ -541,11 +549,11 @@
       const nowMs = Date.now();
 
       try {
-        await updateDoc(doc(db, "users", uid), {
+        await setDoc(doc(db, "users", uid), {
           accountStatus: "suspended",
           suspensionReason: cleanReason,
           suspendedAtMs: nowMs
-        });
+        }, { merge: true });
 
         if (target?.email) {
           await setDoc(doc(db, "account_restrictions", target.email.toLowerCase()), {
@@ -554,11 +562,11 @@
             reason: cleanReason,
             actionAtMs: nowMs,
             createdAt: serverTimestamp()
-          });
+          }, { merge: true });
         }
         alert("تم تعطيل الحساب مؤقتاً.");
       } catch (err) {
-        showAdminError("تعذر تعطيل الحساب", err);
+        showAdminError("لم يتم تعطيل الحساب", err);
       }
     };
 
@@ -566,17 +574,17 @@
       if (!uid) return alert("معرّف المستخدم غير متوفر.");
       const target = allUsers.find(u => getDocUserId(u) === uid);
       try {
-        await updateDoc(doc(db, "users", uid), {
+        await setDoc(doc(db, "users", uid), {
           accountStatus: "active",
           suspensionReason: "",
           suspendedAtMs: null
-        });
+        }, { merge: true });
         if (target?.email) {
           await deleteDoc(doc(db, "account_restrictions", target.email.toLowerCase())).catch(() => {});
         }
         alert("تم فك التعطيل عن الحساب.");
       } catch (err) {
-        showAdminError("تعذر فك التعطيل", err);
+        showAdminError("لم يتم فك التعطيل", err);
       }
     };
 
@@ -609,7 +617,7 @@
           deleteReason: cleanReason,
           deletedAtMs: nowMs,
           createdAt: serverTimestamp()
-        });
+        }, { merge: true });
 
         if (emailLower) {
           await setDoc(doc(db, "account_restrictions", emailLower), {
@@ -618,13 +626,13 @@
             reason: cleanReason,
             actionAtMs: nowMs,
             createdAt: serverTimestamp()
-          });
+          }, { merge: true });
         }
 
         await deleteDoc(doc(db, "users", uid));
         alert("تم حذف الحساب وحفظ السبب.");
       } catch (err) {
-        showAdminError("تعذر حذف الحساب", err);
+        showAdminError("لم يتم حذف الحساب", err);
       }
     };
 
@@ -654,7 +662,7 @@
           suspensionReason: "",
           suspendedAtMs: null,
           restoredAt: serverTimestamp()
-        });
+        }, { merge: true });
 
         if (d.email) {
           await deleteDoc(doc(db, "account_restrictions", d.email.toLowerCase())).catch(() => {});
@@ -663,7 +671,7 @@
         await deleteDoc(doc(db, "deleted_accounts", deletedUid));
         alert(`تمت إعادة حساب ${d.username || deletedUid} بنجاح.`);
       } catch (err) {
-        showAdminError("تعذر إعادة الحساب", err);
+        showAdminError("لم يتم إعادة الحساب", err);
       }
     };
 
@@ -672,7 +680,7 @@
       try {
         await deleteDoc(doc(db, "moderation_alerts", id));
       } catch (err) {
-        showAdminError("تعذر حذف التنبيه", err);
+        showAdminError("لم يتم حذف التنبيه", err);
       }
     };
 
@@ -706,7 +714,7 @@
         document.getElementById("broadcastTextInput").value = "";
         statusEl.textContent = "تم إرسال الرسالة الرسمية بنجاح.";
       } catch (err) {
-        showAdminError("تعذر إرسال الرسالة الرسمية", err);
+        showAdminError("لم يتم إرسال الرسالة الرسمية", err);
       }
     };
 
@@ -725,7 +733,7 @@
         }, { merge: true });
         alert("تم حفظ الإعدادات والتخصيص.");
       } catch (err) {
-        showAdminError("تعذر حفظ الإعدادات والتخصيص", err);
+        showAdminError("لم يتم حفظ الإعدادات والتخصيص", err);
       }
     };
 
@@ -755,7 +763,7 @@
         await setDoc(doc(db, "settings", "global"), { ranks: updated }, { merge: true });
         alert("تم حفظ الرتب الـ 15 بنجاح.");
       } catch (err) {
-        showAdminError("تعذر حفظ الرتب الـ 15", err);
+        showAdminError("لم يتم حفظ الرتب الـ 15", err);
       }
     };
   </script>
