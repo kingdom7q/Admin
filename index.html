@@ -98,7 +98,6 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- الشريط العلوي وتسجيل دخول المشرف -->
     <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
         <h2 style="margin-bottom:4px;">🛡️ لوحة إدارة تطبيق «سؤال»</h2>
@@ -111,7 +110,6 @@
     </div>
 
     <div id="adminBody" class="hidden">
-      <!-- الاقتصاد والهوية وألوان الرسائل -->
       <div class="grid-2">
         <div class="card">
           <h3>💰 إعدادات العملات ومكافآت الـ 7 أسئلة</h3>
@@ -144,13 +142,11 @@
         </div>
       </div>
 
-      <!-- إدارة غرف المسابقات والألعاب -->
       <div class="card">
         <h3>🎮 إدارة غرف المسابقات والألعاب</h3>
         <div id="adminRoomsList">جاري تحميل الغرف...</div>
       </div>
 
-      <!-- الرسائل الرسمية من مشرف سؤال -->
       <div class="card">
         <h3>📢 إرسال رسالة رسمية من مشرف سؤال (الشارة الزرقاء ثمانية النجوم)</h3>
         <input type="text" id="officialMsgText" placeholder="اكتب نص الرسالة الرسمية..." />
@@ -159,19 +155,16 @@
         <div id="officialMessagesLog" style="margin-top:12px;"></div>
       </div>
 
-      <!-- تنبيهات الرقابة والغش والمخالفات -->
       <div class="card">
         <h3>🚨 تنبيهات الرقابة والغش والمخالفات</h3>
         <div id="moderationAlertsBox">جاري تحميل التنبيهات...</div>
       </div>
 
-      <!-- إدارة الفرق ونقاط الحروب -->
       <div class="card">
         <h3>🛡️ إدارة الفرق وحروب التصنيف</h3>
         <div id="adminTeamsList">جاري تحميل الفرق...</div>
       </div>
 
-      <!-- إدارة المستخدمين والرتب والعملات والهدايا والحظر -->
       <div class="card">
         <h3>👥 إدارة اللاعبين والرتب والعملات والهدايا</h3>
         <input type="text" id="userSearchInput" placeholder="ابحث بالاسم أو ID أو UID..." oninput="renderAdminUsersList()" />
@@ -183,7 +176,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+      setPersistence, browserLocalPersistence
     } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection,
@@ -196,19 +190,24 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
 
     let allUsers = [];
 
+    function sanitizeForFirestore(val) {
+      if (val === undefined) return null;
+      if (val === null || typeof val !== "object") return val;
+      if (Array.isArray(val)) return val.map((item, idx) => { const clean = sanitizeForFirestore(item); return Array.isArray(clean) ? { rowIndex: idx, cells: clean } : clean; });
+      const out = {};
+      for (const [k, v] of Object.entries(val)) { if (v !== undefined) out[k] = sanitizeForFirestore(v); }
+      return out;
+    }
+
     const GAME_LABELS = {
-      challenge_board: "🧩 لوحة التحدي",
-      imposter: "🕵️ امبوستر",
-      trix_complex: "♠️ تركس كومبلكس",
-      tarneeb: "🃏 طرنيب",
-      mafia: "🎭 مافيا",
-      ludo: "🎲 لودو",
-      connect4: "🔴 أربعة على التوالي",
-      last_card: "🎴 آخر ورقة",
-      uno: "🃏 أونو السريعة"
+      challenge_board: "🧩 لوحة التحدي", imposter: "🕵️ امبوستر", trix_complex: "♠️ تركس كومبلكس",
+      tarneeb: "🃏 طرنيب", mafia: "🎭 مافيا", ludo: "🎲 لودو", connect4: "🔴 أربعة على التوالي",
+      last_card: "🎴 آخر ورقة", uno: "🃏 أونو السريعة"
     };
 
     const BOT_COLORS = ["red", "green", "yellow", "blue", "purple"];
@@ -220,33 +219,16 @@
       return 4;
     }
 
-    window.loginAdmin = async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (e) {
-        alert(e.message);
-      }
-    };
-
-    window.logoutAdmin = async () => {
-      await signOut(auth);
-    };
+    window.loginAdmin = async () => { try { await setPersistence(auth, browserLocalPersistence); await signInWithPopup(auth, provider); } catch (e) { alert(e.message); } };
+    window.logoutAdmin = async () => { await signOut(auth); };
 
     onAuthStateChanged(auth, (user) => {
       const isAdmin = Boolean(user && user.uid === ADMIN_UID);
       document.getElementById("adminLoginBtn").classList.toggle("hidden", Boolean(user));
       document.getElementById("adminLogoutBtn").classList.toggle("hidden", !user);
       document.getElementById("adminBody").classList.toggle("hidden", !isAdmin);
-
-      if (!user) {
-        document.getElementById("adminStatusLine").textContent = "يرجى تسجيل الدخول بحساب المشرف.";
-        return;
-      }
-      if (!isAdmin) {
-        document.getElementById("adminStatusLine").textContent = `هذا الحساب (${user.uid}) ليس حساب المشرف المعتمد.`;
-        return;
-      }
-
+      if (!user) { document.getElementById("adminStatusLine").textContent = "يرجى تسجيل الدخول بحساب المشرف."; return; }
+      if (!isAdmin) { document.getElementById("adminStatusLine").textContent = `هذا الحساب (${user.uid}) ليس حساب المشرف المعتمد.`; return; }
       document.getElementById("adminStatusLine").textContent = `مرحباً بالمشرف • UID: ${user.uid}`;
       startAdminListeners();
     });
@@ -267,82 +249,32 @@
       onSnapshot(query(collection(db, "rooms"), limit(40)), (snap) => {
         const rooms = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         const box = document.getElementById("adminRoomsList");
-        if (!rooms.length) {
-          box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد غرف مسابقات أو ألعاب حالياً.</div>`;
-          return;
-        }
+        if (!rooms.length) { box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد غرف مسابقات أو ألعاب حالياً.</div>`; return; }
         box.innerHTML = rooms.map(r => {
           const maxSeats = getRoomSeatLimit(r);
           const activeSeats = (r.seats || []).slice(0, maxSeats).filter(s => s && s.uid).length;
-          return `
-            <div class="user-row">
-              <div>
-                <strong>${GAME_LABELS[r.gameType] || r.gameType}</strong>
-                <span class="badge">${r.status === "active" ? "نشطة" : "منتهية"}</span>
-                <span class="badge">${activeSeats}/${maxSeats} مقاعد</span>
-                <div style="font-size:11px; color:var(--muted); margin-top:3px;">رمز الغرفة: ${r.id} • الدخول: ${r.entryFee ?? 50} • الجائزة: ${r.winPrize ?? 100}</div>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                ${r.status === "active" ? `<button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="fillAdminRoomBots('${r.id}')">إضافة بوتات</button>` : ""}
-                ${r.status === "active" ? `<button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="finishAdminRoom('${r.id}')">إنهاء</button>` : ""}
-                <button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminRoom('${r.id}')">حذف</button>
-              </div>
-            </div>
-          `;
+          return `<div class="user-row"><div><strong>${GAME_LABELS[r.gameType] || r.gameType}</strong> <span class="badge">${r.status === "active" ? "نشطة" : "منتهية"}</span> <span class="badge">${activeSeats}/${maxSeats} مقاعد</span><div style="font-size:11px; color:var(--muted); margin-top:3px;">رمز الغرفة: ${r.id} • الدخول: ${r.entryFee ?? 50} • الجائزة: ${r.winPrize ?? 100}</div></div><div style="display:flex; gap:6px; flex-wrap:wrap;">${r.status === "active" ? `<button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="fillAdminRoomBots('${r.id}')">إضافة بوتات</button>` : ""}${r.status === "active" ? `<button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="finishAdminRoom('${r.id}')">إنهاء</button>` : ""}<button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminRoom('${r.id}')">حذف</button></div></div>`;
         }).join("");
       });
 
-      onSnapshot(collection(db, "users"), (snap) => {
-        allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
-        renderAdminUsersList();
-      });
+      onSnapshot(collection(db, "users"), (snap) => { allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() })); renderAdminUsersList(); });
 
       onSnapshot(collection(db, "teams"), (snap) => {
         const teams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         const box = document.getElementById("adminTeamsList");
-        if (!teams.length) {
-          box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد فرق مسجلة حالياً.</div>`;
-          return;
-        }
+        if (!teams.length) { box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد فرق مسجلة حالياً.</div>`; return; }
         box.innerHTML = teams.map(t => {
           const warPts = Number(t.warPoints ?? ((t.members || []).length * 140 + 100));
-          return `
-            <div class="user-row">
-              <div>
-                <strong>${t.icon || "🛡️"} ${t.name}</strong> <span class="badge">${(t.members || []).length} أعضاء</span>
-                <div style="font-size:12px; color:var(--muted); margin-top:3px;">نقاط الحروب: <strong>${warPts}</strong></div>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustTeamWarPoints('${t.id}', ${warPts})">تعديل نقاط الحرب</button>
-                <button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminTeam('${t.id}')">حذف الفريق</button>
-              </div>
-            </div>
-          `;
+          return `<div class="user-row"><div><strong>${t.icon || "🛡️"} ${t.name}</strong> <span class="badge">${(t.members || []).length} أعضاء</span><div style="font-size:12px; color:var(--muted); margin-top:3px;">نقاط الحروب: <strong>${warPts}</strong></div></div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustTeamWarPoints('${t.id}', ${warPts})">تعديل نقاط الحرب</button><button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="deleteAdminTeam('${t.id}')">حذف الفريق</button></div></div>`;
         }).join("");
       });
 
       onSnapshot(query(collection(db, "moderation_alerts"), orderBy("createdAt", "desc"), limit(50)), (snap) => {
         const box = document.getElementById("moderationAlertsBox");
-        if (snap.empty) {
-          box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد تنبيهات رقابة أو غش حالياً.</div>`;
-          return;
-        }
+        if (snap.empty) { box.innerHTML = `<div style="color:var(--muted); font-size:13px;">لا توجد تنبيهات رقابة أو غش حالياً.</div>`; return; }
         box.innerHTML = snap.docs.map(d => {
           const a = { id: d.id, ...d.data() };
-          return `
-            <div class="alert-card">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <div><strong>${a.username || "مستخدم"}</strong> <span class="badge">ID: ${a.userId8 || "-"}</span></div>
-                <button class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="dismissAlert('${a.id}')">تجاهل</button>
-              </div>
-              <div style="font-size:12px; color:#fca5a5; margin-top:6px;">${a.cheatMethod || a.contextType || "مخالفة"} — ${a.targetLabel || ""}</div>
-              <div style="font-size:13px; margin-top:4px;">${a.originalText || ""}</div>
-              <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
-                <button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="suspendUser('${a.userId}', '${a.email || ""}', 'مخالفة قوانين التطبيق')">تعطيل الحساب</button>
-                <button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="banEmailPermanently('${a.email || ""}', 'حظر دائم من الإدارة')">حظر البريد</button>
-              </div>
-            </div>
-          `;
+          return `<div class="alert-card"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><div><strong>${a.username || "مستخدم"}</strong> <span class="badge">ID: ${a.userId8 || "-"}</span></div><button class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="dismissAlert('${a.id}')">تجاهل</button></div><div style="font-size:12px; color:#fca5a5; margin-top:6px;">${a.cheatMethod || a.contextType || "مخالفة"} — ${a.targetLabel || ""}</div><div style="font-size:13px; margin-top:4px;">${a.originalText || ""}</div><div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;"><button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="suspendUser('${a.userId}', '${a.email || ""}', 'مخالفة قوانين التطبيق')">تعطيل الحساب</button><button class="btn btn-danger" style="padding:5px 10px; font-size:11px;" onclick="banEmailPermanently('${a.email || ""}', 'حظر دائم من الإدارة')">حظر البريد</button></div></div>`;
         }).join("");
       });
 
@@ -355,7 +287,7 @@
     }
 
     window.saveEconomyAndSettings = async () => {
-      await setDoc(doc(db, "settings", "global"), {
+      await setDoc(doc(db, "settings", "global"), sanitizeForFirestore({
         entryFee: Number(document.getElementById("setEntryFee").value || 50),
         winPrize: Number(document.getElementById("setWinPrize").value || 100),
         questionReward: Number(document.getElementById("setQuestionReward").value || 5),
@@ -363,153 +295,66 @@
         appIconSvg: document.getElementById("setAppIconSvg").value.trim(),
         myMsgColor: document.getElementById("setMyMsgColor").value,
         otherMsgColor: document.getElementById("setOtherMsgColor").value
-      }, { merge: true });
+      }), { merge: true });
       alert("تم حفظ الإعدادات بنجاح.");
     };
 
     window.fillAdminRoomBots = async (roomId) => {
-      const rSnap = await getDoc(doc(db, "rooms", roomId));
-      if (!rSnap.exists()) return;
-      const room = rSnap.data();
-      const maxSeats = getRoomSeatLimit(room);
-      const seats = [...(room.seats || [])];
+      const rSnap = await getDoc(doc(db, "rooms", roomId)); if (!rSnap.exists()) return;
+      const room = rSnap.data(); const maxSeats = getRoomSeatLimit(room); const seats = [...(room.seats || [])];
       for (let i = 0; i < maxSeats; i++) {
         if (!seats[i]?.uid) {
-          seats[i] = {
-            ...(seats[i] || {}),
-            seatIndex: i,
-            uid: `bot_${i}`,
-            username: `بوت ${i + 1}`,
-            isBot: true,
-            leftAfterPay: false,
-            idleTurns: 0,
-            color: seats[i]?.color || BOT_COLORS[i % BOT_COLORS.length],
-            ludoPos: seats[i]?.ludoPos || 0,
-            unoHand: seats[i]?.unoHand || []
-          };
+          seats[i] = { ...(seats[i] || {}), seatIndex: i, uid: `bot_${i}`, username: `بوت ${i + 1}`, isBot: true, leftAfterPay: false, idleTurns: 0, color: seats[i]?.color || BOT_COLORS[i % BOT_COLORS.length], ludoPos: seats[i]?.ludoPos || 0, unoHand: seats[i]?.unoHand || [] };
         }
       }
-      await updateDoc(doc(db, "rooms", roomId), { seats, turnStartedAtMs: Date.now() });
+      await updateDoc(doc(db, "rooms", roomId), sanitizeForFirestore({ seats, turnStartedAtMs: Date.now() }));
     };
 
-    window.finishAdminRoom = async (roomId) => {
-      await updateDoc(doc(db, "rooms", roomId), { status: "finished" });
-    };
-
-    window.deleteAdminRoom = async (roomId) => {
-      if (!confirm("هل أنت متأكد من حذف هذه الغرفة؟")) return;
-      await deleteDoc(doc(db, "rooms", roomId));
-    };
+    window.finishAdminRoom = async (roomId) => { await updateDoc(doc(db, "rooms", roomId), { status: "finished" }); };
+    window.deleteAdminRoom = async (roomId) => { if (!confirm("هل أنت متأكد من حذف هذه الغرفة؟")) return; await deleteDoc(doc(db, "rooms", roomId)); };
 
     window.sendOfficialAdminMessage = async () => {
       const text = document.getElementById("officialMsgText").value.trim();
       const targetUid = document.getElementById("officialTargetUid").value.trim() || null;
       if (!text) return alert("اكتب نص الرسالة أولاً.");
-      await addDoc(collection(db, "admin_messages"), {
-        text,
-        targetUid,
-        senderUid: ADMIN_UID,
-        createdAt: serverTimestamp()
-      });
-      document.getElementById("officialMsgText").value = "";
-      document.getElementById("officialTargetUid").value = "";
+      await addDoc(collection(db, "admin_messages"), sanitizeForFirestore({ text, targetUid, senderUid: ADMIN_UID, createdAt: serverTimestamp() }));
+      document.getElementById("officialMsgText").value = ""; document.getElementById("officialTargetUid").value = "";
       alert("تم إرسال الرسالة الرسمية.");
     };
 
-    window.dismissAlert = async (id) => {
-      await deleteDoc(doc(db, "moderation_alerts", id));
-    };
-
+    window.dismissAlert = async (id) => { await deleteDoc(doc(db, "moderation_alerts", id)); };
     window.adjustTeamWarPoints = async (teamId, currentWarPts) => {
       const input = prompt("أدخل نقاط الحروب الجديدة للفريق:", String(currentWarPts));
-      if (input === null) return;
-      const val = Number(input);
-      if (Number.isNaN(val)) return;
+      if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return;
       await updateDoc(doc(db, "teams", teamId), { warPoints: Math.max(0, val) });
     };
-
-    window.deleteAdminTeam = async (teamId) => {
-      if (!confirm("هل أنت متأكد من حذف هذا الفريق؟")) return;
-      await deleteDoc(doc(db, "teams", teamId));
-    };
+    window.deleteAdminTeam = async (teamId) => { if (!confirm("هل أنت متأكد من حذف هذا الفريق؟")) return; await deleteDoc(doc(db, "teams", teamId)); };
 
     window.renderAdminUsersList = () => {
       const qVal = (document.getElementById("userSearchInput").value || "").trim().toLowerCase();
       const list = allUsers.filter(u => !qVal || (u.username || "").toLowerCase().includes(qVal) || String(u.id8 || "").includes(qVal) || (u.uid || "").toLowerCase().includes(qVal));
-      document.getElementById("adminUsersList").innerHTML = list.slice(0, 40).map(u => `
-        <div class="user-row">
-          <div>
-            <strong>${u.username || "بدون اسم"}</strong> <span class="badge">ID: ${u.id8 || "-"}</span>
-            <div style="font-size:12px; color:var(--muted); margin-top:3px;">
-              العملات: <strong>${u.coins ?? 0}</strong> • التصنيف: <strong>${u.rankedPoints ?? 0}</strong> • حب: <strong>${u.lovePoints ?? 0}</strong> • كرم: <strong>${u.generosityCoins ?? 0}</strong> • الحالة: <strong>${u.accountStatus || "active"}</strong>
-            </div>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustCoins('${u.uid}', ${u.coins ?? 0})">+/- عملات</button>
-            <button class="btn btn-blue" style="padding:5px 9px; font-size:11px;" onclick="adjustPoints('${u.uid}', ${u.rankedPoints ?? 0})">+/- نقاط</button>
-            <button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="adjustGiftsStats('${u.uid}', ${u.lovePoints ?? 0}, ${u.generosityCoins ?? 0})">الهدايا</button>
-            <button class="btn btn-success" style="padding:5px 9px; font-size:11px;" onclick="toggleVerify('${u.uid}', ${Boolean(u.verified)})">${u.verified ? "إلغاء توثيق" : "توثيق ✓"}</button>
-            <button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="suspendUser('${u.uid}', '${u.email || ""}', 'تعطيل بواسطة المشرف')">تعطيل</button>
-          </div>
-        </div>
-      `).join("") || `<div style="color:var(--muted); font-size:13px;">لا يوجد مستخدمون مطابقون.</div>`;
+      document.getElementById("adminUsersList").innerHTML = list.slice(0, 40).map(u => `<div class="user-row"><div><strong>${u.username || "بدون اسم"}</strong> <span class="badge">ID: ${u.id8 || "-"}</span><div style="font-size:12px; color:var(--muted); margin-top:3px;">العملات: <strong>${u.coins ?? 0}</strong> • التصنيف: <strong>${u.rankedPoints ?? 0}</strong> • حب: <strong>${u.lovePoints ?? 0}</strong> • كرم: <strong>${u.generosityCoins ?? 0}</strong> • الحالة: <strong>${u.accountStatus || "active"}</strong></div></div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-gold" style="padding:5px 9px; font-size:11px;" onclick="adjustCoins('${u.uid}', ${u.coins ?? 0})">+/- عملات</button><button class="btn btn-blue" style="padding:5px 9px; font-size:11px;" onclick="adjustPoints('${u.uid}', ${u.rankedPoints ?? 0})">+/- نقاط</button><button class="btn btn-dark" style="padding:5px 9px; font-size:11px;" onclick="adjustGiftsStats('${u.uid}', ${u.lovePoints ?? 0}, ${u.generosityCoins ?? 0})">الهدايا</button><button class="btn btn-success" style="padding:5px 9px; font-size:11px;" onclick="toggleVerify('${u.uid}', ${Boolean(u.verified)})">${u.verified ? "إلغاء توثيق" : "توثيق ✓"}</button><button class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="suspendUser('${u.uid}', '${u.email || ""}', 'تعطيل بواسطة المشرف')">تعطيل</button></div></div>`).join("") || `<div style="color:var(--muted); font-size:13px;">لا يوجد مستخدمون مطابقون.</div>`;
     };
 
-    window.adjustCoins = async (uid, currentCoins) => {
-      const input = prompt("أدخل الرصيد الجديد للعملات:", String(currentCoins));
-      if (input === null) return;
-      const val = Number(input);
-      if (Number.isNaN(val)) return;
-      await updateDoc(doc(db, "users", uid), { coins: Math.max(0, val) });
-    };
-
-    window.adjustPoints = async (uid, currentPts) => {
-      const input = prompt("أدخل نقاط التصنيف الجديدة:", String(currentPts));
-      if (input === null) return;
-      const val = Number(input);
-      if (Number.isNaN(val)) return;
-      await updateDoc(doc(db, "users", uid), { rankedPoints: Math.max(0, val) });
-    };
-
+    window.adjustCoins = async (uid, currentCoins) => { const input = prompt("أدخل الرصيد الجديد للعملات:", String(currentCoins)); if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return; await updateDoc(doc(db, "users", uid), { coins: Math.max(0, val) }); };
+    window.adjustPoints = async (uid, currentPts) => { const input = prompt("أدخل نقاط التصنيف الجديدة:", String(currentPts)); if (input === null) return; const val = Number(input); if (Number.isNaN(val)) return; await updateDoc(doc(db, "users", uid), { rankedPoints: Math.max(0, val) }); };
     window.adjustGiftsStats = async (uid, curLove, curGen) => {
-      const loveInput = prompt("نقاط الأكثر حباً:", String(curLove));
-      if (loveInput === null) return;
-      const genInput = prompt("عملات الأكثر كرماً:", String(curGen));
-      if (genInput === null) return;
-      const lovePoints = Number(loveInput);
-      const generosityCoins = Number(genInput);
+      const loveInput = prompt("نقاط الأكثر حباً:", String(curLove)); if (loveInput === null) return;
+      const genInput = prompt("عملات الأكثر كرماً:", String(curGen)); if (genInput === null) return;
+      const lovePoints = Number(loveInput); const generosityCoins = Number(genInput);
       if (Number.isNaN(lovePoints) || Number.isNaN(generosityCoins)) return;
-      await updateDoc(doc(db, "users", uid), {
-        lovePoints: Math.max(0, lovePoints),
-        generosityCoins: Math.max(0, generosityCoins)
-      });
+      await updateDoc(doc(db, "users", uid), { lovePoints: Math.max(0, lovePoints), generosityCoins: Math.max(0, generosityCoins) });
     };
-
-    window.toggleVerify = async (uid, currentVerified) => {
-      await updateDoc(doc(db, "users", uid), { verified: !currentVerified });
-    };
-
+    window.toggleVerify = async (uid, currentVerified) => { await updateDoc(doc(db, "users", uid), { verified: !currentVerified }); };
     window.suspendUser = async (uid, email, reason) => {
       if (!uid) return;
       await updateDoc(doc(db, "users", uid), { accountStatus: "suspended", suspensionReason: reason });
-      if (email) {
-        await setDoc(doc(db, "account_restrictions", email.toLowerCase()), {
-          email: email.toLowerCase(),
-          actionType: "suspended",
-          reason,
-          actionAtMs: Date.now()
-        }, { merge: true });
-      }
+      if (email) await setDoc(doc(db, "account_restrictions", email.toLowerCase()), { email: email.toLowerCase(), actionType: "suspended", reason, actionAtMs: Date.now() }, { merge: true });
       alert("تم تعطيل الحساب.");
     };
-
     window.banEmailPermanently = async (email, reason) => {
       if (!email) return alert("لا يوجد بريد إلكتروني مسجل لهذا الحساب.");
-      await setDoc(doc(db, "banned_emails", email.toLowerCase()), {
-        email: email.toLowerCase(),
-        reason,
-        bannedAt: serverTimestamp()
-      });
+      await setDoc(doc(db, "banned_emails", email.toLowerCase()), sanitizeForFirestore({ email: email.toLowerCase(), reason, bannedAt: serverTimestamp() }));
       alert(`تم حظر البريد الإلكتروني: ${email}`);
     };
   </script>
